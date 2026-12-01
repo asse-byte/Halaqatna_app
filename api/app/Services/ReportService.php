@@ -44,11 +44,19 @@ class ReportService
                 'session_id' => $s->session_id, 'session_date' => $s->session_date, 'teacher' => $s->teacher?->name,
                 // The range reads as "البقرة 1 – 5", never as the raw "2:1 – 2:5" a reader has to decode.
                 'range' => Surah::range($s->surah_from, $s->ayah_from, $s->surah_to, $s->ayah_to, $locale),
-                'pages_memorized' => $s->pages_memorized, 'attendance_status' => $s->attendance_status, 'session_type' => $s->session_type,
+                'pages_memorized' => $s->pages_memorized,
+                'attendance_status' => $s->attendance_status,
+                'session_type' => $s->session_type,
                 'error_count' => $s->errors->count(),
                 'accuracy' => $this->analytics->sessionAccuracy($s),
                 'error_load' => $this->analytics->errorLoad($s),
-                'errors' => $s->errors->map(fn ($e) => ['code' => $e->errorType->code, 'label_en' => $e->errorType->label_en, 'label_ar' => $e->errorType->label_ar, 'weight' => $e->errorType->weight, 'ayah_ref' => $e->ayah_ref])->values(),
+                'errors' => $s->errors->map(fn ($e) => [
+                    'code' => $e->errorType->code,
+                    'label_en' => $e->errorType->label_en,
+                    'label_ar' => $e->errorType->label_ar,
+                    'weight' => $e->errorType->weight,
+                    'ayah_ref' => $e->ayah_ref,
+                ])->values(),
             ])->values(),
         ];
     }
@@ -58,6 +66,7 @@ class ReportService
     {
         $students = $circle->students()->get()->map(function ($s) {
             $m = $this->analytics->metrics($s);
+
             return ['student_id' => $s->student_id, 'name' => $s->name, 'current_juz' => $s->current_juz, 'is_active' => $s->is_active,
                 'mastery' => $m['mastery'], 'band' => MasteryBand::for($m['mastery']), 'momentum' => $m['momentum'],
                 'precision' => $m['precision'], 'consistency' => $m['consistency'],
@@ -73,13 +82,22 @@ class ReportService
         $recorded = $students->where('sessions_count', '>', 0);
         $avg = function ($k) use ($recorded) {
             $vals = $recorded->pluck($k)->filter(fn ($v) => $v !== null);
+
             return $vals->isEmpty() ? null : round((float) $vals->avg(), 1);
         };
+
         return [
             'circle' => $circle->load('staff.role'),
             'generated_at' => now()->toDateTimeString(),
-            'summary' => ['students' => $students->count(), 'total_pages' => round((float) $students->sum('total_pages'), 2), 'sessions' => (int) $students->sum('sessions_count'),
-                'avg_mastery' => $avg('mastery'), 'avg_momentum' => $avg('momentum'), 'avg_precision' => $avg('precision'), 'avg_consistency' => $avg('consistency')],
+            'summary' => [
+                'students' => $students->count(),
+                'total_pages' => round((float) $students->sum('total_pages'), 2),
+                'sessions' => (int) $students->sum('sessions_count'),
+                'avg_mastery' => $avg('mastery'),
+                'avg_momentum' => $avg('momentum'),
+                'avg_precision' => $avg('precision'),
+                'avg_consistency' => $avg('consistency'),
+            ],
             'students' => $students,
         ];
     }
@@ -102,6 +120,7 @@ class ReportService
 
         $rows = $students->map(function ($s) {
             $m = $this->analytics->metrics($s);
+
             return [
                 'student_id' => $s->student_id, 'name' => $s->name, 'current_juz' => $s->current_juz,
                 'is_active' => (bool) $s->is_active,
@@ -121,7 +140,12 @@ class ReportService
         $marked = $active->where('sessions_count', '>', 0);
 
         return [
-            'circle' => ['circle_id' => $circle->circle_id, 'name' => $circle->name, 'location' => $circle->location, 'schedule_time' => $circle->schedule_time],
+            'circle' => [
+                'circle_id' => $circle->circle_id,
+                'name' => $circle->name,
+                'location' => $circle->location,
+                'schedule_time' => $circle->schedule_time,
+            ],
             'generated_at' => now()->toDateTimeString(),
             'totals' => [
                 'students' => $active->count(),
@@ -139,10 +163,18 @@ class ReportService
             'daily_attendance' => $this->dailyAttendance($active->pluck('student_id')->all()),
             'error_types' => $this->errorTypeCounts($active->pluck('student_id')->all()),
             'improving' => $active->where('trend.direction', 'UP')->pluck('name')->values(),
-            'needs_attention' => $rows->filter(fn ($r) => $r['is_active'] && ($r['trend']['direction'] === 'DOWN' || ($r['consistency'] !== null && $r['consistency'] < 60)))
-                ->sortBy('mastery')->values(),
+            'needs_attention' => $rows->filter(fn ($r) => $this->needsFollowUp($r))->sortBy('mastery')->values(),
             'students' => $rows,
         ];
+    }
+
+    /** An active student whose level is falling, or whose attendance regularity is below 60%. */
+    private function needsFollowUp(array $row): bool
+    {
+        $falling = $row['trend']['direction'] === 'DOWN';
+        $irregular = $row['consistency'] !== null && $row['consistency'] < 60;
+
+        return $row['is_active'] && ($falling || $irregular);
     }
 
     /**
@@ -158,7 +190,9 @@ class ReportService
     {
         $start = now()->startOfWeek()->subWeeks(self::SUMMARY_WEEKS - 1);
         $rows = $studentIds
-            ? RecitationSession::whereIn('student_id', $studentIds)->where('session_date', '>=', $start->toDateString())->get(['session_date', 'attendance_status'])
+            ? RecitationSession::whereIn('student_id', $studentIds)
+                ->where('session_date', '>=', $start->toDateString())
+                ->get(['session_date', 'attendance_status'])
             : collect();
         $byWeek = $rows->groupBy(fn ($s) => Carbon::parse($s->session_date)->startOfWeek()->toDateString());
 
@@ -209,7 +243,9 @@ class ReportService
 
     private function sessionsThisWeek(array $studentIds): int
     {
-        if (!$studentIds) return 0;
+        if (! $studentIds) {
+            return 0;
+        }
 
         return RecitationSession::whereIn('student_id', $studentIds)
             ->where('session_date', '>=', now()->startOfWeek()->toDateString())->count();

@@ -22,6 +22,7 @@ class StudentController extends Controller
     {
         $s = Student::findOrFail($id);
         $this->rbac->requireStudentAccess($this->actor($r), $s);
+
         return $s;
     }
 
@@ -36,6 +37,7 @@ class StudentController extends Controller
         if ($a['role'] === 'TEACHER') {
             return response()->json($a['model']->students()->with('circle:circle_id,name')->orderBy('name')->get());
         }
+
         return response()->json(Student::with('circle:circle_id,name', 'teachers:user_id,name')
             ->where('circle_id', $a['circle_id'])->orderBy('name')->get());
     }
@@ -91,6 +93,7 @@ class StudentController extends Controller
 
             return $s;
         });
+
         return response()->json($s->load('teachers:user_id,name'), 201);
     }
 
@@ -107,7 +110,9 @@ class StudentController extends Controller
         if (array_key_exists('circle_id', $d) || array_key_exists('is_active', $d) || array_key_exists('teacher_ids', $d)) {
             $this->rbac->requireRole($a, ['CIRCLE_ADMIN']);
         }
-        if (isset($d['circle_id'])) $this->rbac->requireCircleAccess($a, (int) $d['circle_id']);
+        if (isset($d['circle_id'])) {
+            $this->rbac->requireCircleAccess($a, (int) $d['circle_id']);
+        }
         DB::transaction(function () use ($a, $s, $d) {
             if (array_key_exists('teacher_ids', $d)) {
                 $this->assignTeachers($s, $d['teacher_ids'], true);
@@ -115,6 +120,7 @@ class StudentController extends Controller
             $s->update(collect($d)->except('teacher_ids')->all());
             $this->audit->log($a, 'UPDATE', 'student', $s->student_id, $d);
         });
+
         return response()->json($s->load('teachers:user_id,name'));
     }
 
@@ -136,6 +142,7 @@ class StudentController extends Controller
             $s->delete(); // student_teacher, share links and badges cascade (Table 4.1)
             $this->audit->log($a, 'DELETE', 'student', $s->student_id, ['name' => $s->name, 'circle_id' => $s->circle_id]);
         });
+
         return response()->json(['deleted' => true]);
     }
 
@@ -153,6 +160,7 @@ class StudentController extends Controller
     public function metrics(Request $r, int $id, AnalyticsEngine $analytics, GamificationEngine $g)
     {
         $s = $this->studentFor($r, $id);
+
         return response()->json($analytics->metrics($s) + ['xp_total' => $g->totalXp($s->student_id)]);
     }
 
@@ -181,12 +189,12 @@ class StudentController extends Controller
         $m = $analytics->metrics($s);
         $fresh = $r->boolean('refresh') ? $ml->forecast($s, $m) : null;
         $p = $fresh ?? $ml->latest($s);
-        $mlAvailable = !$ml->isStale($s);
+        $mlAvailable = ! $ml->isStale($s);
         $paces = array_map(fn ($x) => SystemSetting::num($x[0], $x[1]), self::PACE_SETTINGS);
 
         return response()->json([
             'prediction' => $p,
-            'stale' => $p === null || !$mlAvailable,
+            'stale' => $p === null || ! $mlAvailable,
             'generated_at' => $p?->generated_at,
             'ml_available' => $mlAvailable,
             // What the assumptions panel needs to explain itself: how much history the
@@ -221,7 +229,7 @@ class StudentController extends Controller
 
         $forecast = $ml->scenario($s, ['momentum' => $ppw] + $m, $remaining);
         $source = $forecast ? 'model' : 'estimate';
-        if (!$forecast) {
+        if (! $forecast) {
             $eta = $remaining <= 0 ? 0 : ($ppw > 0 ? (int) round($remaining / $ppw * 7) : null);
             $forecast = ['eta_days' => $eta, 'predicted_completion_date' => $eta === null ? null : now()->addDays($eta)->toDateString()];
         }
@@ -246,6 +254,7 @@ class StudentController extends Controller
                 'error_count' => $x->errors->count(),
                 'accuracy' => $analytics->sessionAccuracy($x),
             ]);
+
         return response()->json($rows);
     }
 
@@ -253,6 +262,7 @@ class StudentController extends Controller
     public function badges(Request $r, int $id)
     {
         $s = $this->studentFor($r, $id);
+
         return response()->json(['earned' => $s->badges()->get(), 'all' => Badge::all()]);
     }
 
@@ -260,14 +270,23 @@ class StudentController extends Controller
     public function xp(Request $r, int $id, GamificationEngine $g)
     {
         $s = $this->studentFor($r, $id);
-        return response()->json(['total' => $g->totalXp($s->student_id), 'ledger' => XpLedger::where('student_id', $s->student_id)->orderByDesc('entry_id')->limit(100)->get()]);
+
+        $ledger = XpLedger::where('student_id', $s->student_id)->orderByDesc('entry_id')->limit(100)->get();
+
+        return response()->json(['total' => $g->totalXp($s->student_id), 'ledger' => $ledger]);
     }
 
     // UC23
     public function challenges(Request $r, int $id)
     {
         $s = $this->studentFor($r, $id);
-        return response()->json(['mine' => $s->challenges()->get(), 'available' => Challenge::whereNotIn('challenge_id', $s->challenges()->pluck('challenge.challenge_id'))->get()]);
+
+        $joined = $s->challenges()->pluck('challenge.challenge_id');
+
+        return response()->json([
+            'mine' => $s->challenges()->get(),
+            'available' => Challenge::whereNotIn('challenge_id', $joined)->get(),
+        ]);
     }
 
     public function joinChallenge(Request $r, int $id, int $challengeId)
@@ -277,6 +296,7 @@ class StudentController extends Controller
         abort_if($s->challenges()->where('challenge.challenge_id', $c->challenge_id)->exists(), 409, 'Already joined');
         $s->challenges()->attach($c->challenge_id, ['status' => 'ACTIVE', 'progress' => 0, 'started_at' => now()]);
         $this->audit->log($this->actor($r), 'CREATE', 'student_challenge', $c->challenge_id, ['student_id' => $s->student_id]);
+
         return response()->json($s->challenges()->get(), 201);
     }
 
@@ -286,10 +306,18 @@ class StudentController extends Controller
         $s = $this->studentFor($r, $id);
         $m = $analytics->metrics($s);
         $tiles = [];
+        $currentProgress = round($m['pages_in_current_juz'] / AnalyticsEngine::PAGES_PER_JUZ * 100);
         for ($j = 1; $j <= 30; $j++) {
-            $tiles[] = ['juz' => $j, 'status' => $j < $s->current_juz ? 'MASTERED' : ($j == $s->current_juz ? 'IN_PROGRESS' : 'NOT_STARTED'),
-                'progress' => $j < $s->current_juz ? 100 : ($j == $s->current_juz ? round($m['pages_in_current_juz'] / AnalyticsEngine::PAGES_PER_JUZ * 100) : 0)];
+            // Before the current Juz: done. The current one: its share of pages. After it: not begun.
+            if ($j < $s->current_juz) {
+                $tiles[] = ['juz' => $j, 'status' => 'MASTERED', 'progress' => 100];
+            } elseif ($j == $s->current_juz) {
+                $tiles[] = ['juz' => $j, 'status' => 'IN_PROGRESS', 'progress' => $currentProgress];
+            } else {
+                $tiles[] = ['juz' => $j, 'status' => 'NOT_STARTED', 'progress' => 0];
+            }
         }
+
         return response()->json(['current_juz' => $s->current_juz, 'tiles' => $tiles]);
     }
 
@@ -302,6 +330,7 @@ class StudentController extends Controller
         $locale = in_array($r->query('locale'), ['ar', 'en'], true) ? $r->query('locale') : 'ar';
         $pdf = $reports->studentPdf($s, $locale);
         $this->audit->log($a, 'VIEW', 'student_report', $s->student_id, ['format' => 'pdf', 'locale' => $locale]);
+
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="student_'.$id.'.pdf"']);
     }
 

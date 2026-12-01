@@ -79,6 +79,7 @@ class PredictionTest extends TestCase
                 $this->assertArrayHasKey($feature, $d);
                 $this->assertIsNumeric($d[$feature]);
             }
+
             return str_contains($request->url(), '/forecast');
         });
     }

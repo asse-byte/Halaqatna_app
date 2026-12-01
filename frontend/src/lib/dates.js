@@ -27,5 +27,9 @@ export function longDate(value, locale) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ""));
   if (!m) return formatDate(value);
   const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-u-nu-latn-ca-gregory" : "en-GB", { day: "numeric", month: "long", year: "numeric" }).format(d);
+  return new Intl.DateTimeFormat(locale === "ar" ? "ar-u-nu-latn-ca-gregory" : "en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(d);
 }

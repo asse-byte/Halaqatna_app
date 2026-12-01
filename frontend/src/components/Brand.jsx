@@ -2,7 +2,8 @@ import { useId } from "react";
 
 // The rub el hizb: the eight-pointed star the Mushaf prints at every quarter of a hizb, the
 // unit a memoriser counts progress in. Drawn as one outline (two squares, one turned 45°).
-const STAR = "5.5,5.5 9.31,5.5 12,2.81 14.69,5.5 18.5,5.5 18.5,9.31 21.19,12 18.5,14.69 18.5,18.5 14.69,18.5 12,21.19 9.31,18.5 5.5,18.5 5.5,14.69 2.81,12 5.5,9.31";
+const STAR =
+  "5.5,5.5 9.31,5.5 12,2.81 14.69,5.5 18.5,5.5 18.5,9.31 21.19,12 18.5,14.69 18.5,18.5 14.69,18.5 12,21.19 9.31,18.5 5.5,18.5 5.5,14.69 2.81,12 5.5,9.31";
 
 /**
  * The logo: an open Mushaf on its stand inside a circle of students, the halaqa the app is
@@ -26,9 +27,18 @@ export function StarMark({ size = 14, className = "" }) {
 export function StarLattice({ className = "", size = 88 }) {
   // useId's punctuation is not safe inside url(#…), so keep only the word characters.
   const id = `lattice${useId().replace(/\W/g, "")}`;
-  const k = size / 32, o = (size - 24 * k) / 2;
-  const pts = STAR.split(" ").map((p) => p.split(",").map((n) => (Number(n) * k + o).toFixed(2)).join(",")).join(" ");
-  const c = size / 2, tip = 2.81 * k + o;
+  const k = size / 32,
+    o = (size - 24 * k) / 2;
+  const pts = STAR.split(" ")
+    .map((p) =>
+      p
+        .split(",")
+        .map((n) => (Number(n) * k + o).toFixed(2))
+        .join(","),
+    )
+    .join(" ");
+  const c = size / 2,
+    tip = 2.81 * k + o;
   return (
     <svg className={className} aria-hidden="true" width="100%" height="100%">
       <defs>

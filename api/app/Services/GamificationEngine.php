@@ -8,6 +8,7 @@ use App\Models\RecitationSession;
 use App\Models\Student;
 use App\Models\SystemSetting;
 use App\Models\XpLedger;
+use Carbon\Carbon;
 
 /** Gamification Engine — FR11, FR12, FR13. XP is append-only; totals are SUM(points), never a column. */
 class GamificationEngine
@@ -21,7 +22,9 @@ class GamificationEngine
 
     private function award(Student $student, ?int $sessionId, int $points, string $reason): void
     {
-        if ($points <= 0) return;
+        if ($points <= 0) {
+            return;
+        }
         XpLedger::create(['student_id' => $student->student_id, 'session_id' => $sessionId, 'points' => $points, 'reason' => $reason, 'created_at' => now()]);
     }
 
@@ -30,6 +33,7 @@ class GamificationEngine
     {
         $completed = $this->progressChallenges($student, $session);
         $badges = $this->evaluateBadges($student, $metrics);
+
         return ['xp_total' => $this->totalXp($student->student_id), 'new_badges' => $badges, 'completed_challenges' => $completed];
     }
 
@@ -63,10 +67,10 @@ class GamificationEngine
     public function syncSessionXp(Student $student, RecitationSession $session): void
     {
         $reasons = XpLedger::where('session_id', $session->session_id)->pluck('reason')->all();
-        if (!in_array('PAGE_MEMORIZED', $reasons, true)) {
+        if (! in_array('PAGE_MEMORIZED', $reasons, true)) {
             $this->award($student, $session->session_id, $this->pageXp($session), 'PAGE_MEMORIZED');
         }
-        if ($session->attended() && !in_array('SESSION_ATTENDED', $reasons, true)) {
+        if ($session->attended() && ! in_array('SESSION_ATTENDED', $reasons, true)) {
             $this->award($student, $session->session_id, $this->attendanceXp(), 'SESSION_ATTENDED');
         }
         $this->settleXpForSession($student, $session);
@@ -83,7 +87,9 @@ class GamificationEngine
     public function settleXpForSession(Student $student, ?RecitationSession $session, ?int $sessionId = null): int
     {
         $sessionId ??= $session?->session_id;
-        if ($sessionId === null) return 0;
+        if ($sessionId === null) {
+            return 0;
+        }
         $recorded = (int) XpLedger::where('session_id', $sessionId)
             ->whereIn('reason', ['PAGE_MEMORIZED', 'SESSION_ATTENDED', 'ADJUST'])->sum('points');
         $expected = $session ? $this->expectedXpFor($session) : 0;
@@ -118,6 +124,7 @@ class GamificationEngine
                 $earned[] = $b;
             }
         }
+
         return $earned;
     }
 
@@ -125,8 +132,13 @@ class GamificationEngine
     {
         $n = 0;
         foreach ($student->sessions()->orderByDesc('session_date')->pluck('attendance_status') as $st) {
-            if (in_array($st, ['P', 'L'], true)) $n++; else break;
+            if (in_array($st, ['P', 'L'], true)) {
+                $n++;
+            } else {
+                break;
+            }
         }
+
         return $n;
     }
 
@@ -135,9 +147,10 @@ class GamificationEngine
     {
         $completed = [];
         foreach ($student->challenges()->wherePivot('status', 'ACTIVE')->get() as $c) {
-            $deadline = \Carbon\Carbon::parse($c->pivot->started_at)->addDays($c->duration_days);
+            $deadline = Carbon::parse($c->pivot->started_at)->addDays($c->duration_days);
             if (now()->gt($deadline)) {
                 $student->challenges()->updateExistingPivot($c->challenge_id, ['status' => 'EXPIRED']);
+
                 continue;
             }
             $progress = min($c->target_value, $c->pivot->progress + (int) round($session->pages_memorized));
@@ -149,6 +162,7 @@ class GamificationEngine
             }
             $student->challenges()->updateExistingPivot($c->challenge_id, $update);
         }
+
         return $completed;
     }
 
@@ -159,11 +173,16 @@ class GamificationEngine
         foreach ($circle->students()->where('is_active', true)->get() as $s) {
             $m = $this->analytics->metrics($s);
             $value = $m[$criterion];
-            if ($value === null) continue;
+            if ($value === null) {
+                continue;
+            }
             $rows[] = ['student_id' => $s->student_id, 'name' => $s->name, 'value' => $value];
         }
         usort($rows, fn ($a, $b) => $b['value'] <=> $a['value']);
-        foreach ($rows as $i => &$r) $r['rank'] = $i + 1;
+        foreach ($rows as $i => &$r) {
+            $r['rank'] = $i + 1;
+        }
+
         return $rows;
     }
 }

@@ -9,6 +9,7 @@ use App\Models\StaffUser;
 use App\Models\Student;
 use App\Models\SystemSetting;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
@@ -25,14 +26,23 @@ abstract class TestCase extends BaseTestCase
      *   sys — System Administrator, no circle
      */
     protected Circle $c1;
+
     protected Circle $c2;
+
     protected StaffUser $sys;
+
     protected StaffUser $admin1;
+
     protected StaffUser $admin2;
+
     protected StaffUser $t1;
+
     protected StaffUser $t2;
+
     protected Student $s1;
+
     protected Student $s2;
+
     protected Student $s3;
 
     protected const PASSWORD = 'secret1';
@@ -85,7 +95,7 @@ abstract class TestCase extends BaseTestCase
      */
     protected function fakeHttp(array $stubs): void
     {
-        $this->app->forgetInstance(\Illuminate\Http\Client\Factory::class);
+        $this->app->forgetInstance(Factory::class);
         Http::clearResolvedInstances();
         Http::fake($stubs);
     }

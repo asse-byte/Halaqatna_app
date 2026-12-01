@@ -24,7 +24,11 @@ import Journey from "./pages/student/Journey";
 import Badges from "./pages/student/Badges";
 import Challenges from "./pages/student/Challenges";
 
-const guard = (roles, el) => <Protected roles={roles}><Shell>{el}</Shell></Protected>;
+const guard = (roles, el) => (
+  <Protected roles={roles}>
+    <Shell>{el}</Shell>
+  </Protected>
+);
 
 /**
  * Route access mirrors the API's role boundary, so a screen a role cannot use is not in
@@ -32,8 +36,11 @@ const guard = (roles, el) => <Protected roles={roles}><Shell>{el}</Shell></Prote
  * deployment administrator deals with circles and their supervisors (FR19), never with
  * teachers, students or performance data.
  */
-const ADMIN = ["SYS_ADMIN"], CADMIN = ["CIRCLE_ADMIN"], TEACHER = ["TEACHER"],
-  CIRCLE_STAFF = ["CIRCLE_ADMIN", "TEACHER"], STUDENT = ["STUDENT"];
+const ADMIN = ["SYS_ADMIN"],
+  CADMIN = ["CIRCLE_ADMIN"],
+  TEACHER = ["TEACHER"],
+  CIRCLE_STAFF = ["CIRCLE_ADMIN", "TEACHER"],
+  STUDENT = ["STUDENT"];
 
 export default function App() {
   return (

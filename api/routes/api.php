@@ -8,6 +8,8 @@ use App\Http\Controllers\SessionController;
 use App\Http\Controllers\ShareController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\StudentController;
+use App\Models\Badge;
+use App\Models\Challenge;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn () => response()->json(['status' => 'ok', 'service' => 'halaqtna-api', 'time' => now()->toIso8601String()]));
@@ -35,8 +37,8 @@ Route::middleware('auth.jwt')->group(function () {
     Route::get('/forecast-evaluation', [CircleController::class, 'forecastEvaluation']);
     Route::get('/error-types', [SessionController::class, 'errorTypes']);
     Route::get('/surahs', [SessionController::class, 'surahs']);
-    Route::get('/challenges', fn () => \App\Models\Challenge::all());
-    Route::get('/badges', fn () => \App\Models\Badge::all());
+    Route::get('/challenges', fn () => Challenge::all());
+    Route::get('/badges', fn () => Badge::all());
 
     // FR3
     Route::post('/students/{id}/access-code', [AuthController::class, 'regenerateAccessCode']);

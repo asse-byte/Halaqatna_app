@@ -7,8 +7,8 @@ export function recitedRanges(sessions) {
     if (!s.surah_from || !["P", "L"].includes(s.attendance_status)) continue;
     const last = s.surah_to ?? s.surah_from;
     for (let n = s.surah_from; n <= last; n++) {
-      const from = n === s.surah_from ? s.ayah_from ?? 1 : 1;
-      const to = n === last ? s.ayah_to ?? s.ayah_from ?? ayahCount(n) : ayahCount(n);
+      const from = n === s.surah_from ? (s.ayah_from ?? 1) : 1;
+      const to = n === last ? (s.ayah_to ?? s.ayah_from ?? ayahCount(n)) : ayahCount(n);
       if (!bySurah.has(n)) bySurah.set(n, []);
       bySurah.get(n).push([from, to]);
     }
@@ -22,9 +22,13 @@ function coveredAyahs(ranges, seg) {
     .map(([a, b]) => [Math.max(a, seg.from), Math.min(b, seg.to)])
     .filter(([a, b]) => b >= a)
     .sort((x, y) => x[0] - y[0]);
-  let n = 0, end = seg.from - 1;
+  let n = 0,
+    end = seg.from - 1;
   for (const [a, b] of clipped) {
-    if (b > end) { n += b - Math.max(a, end + 1) + 1; end = b; }
+    if (b > end) {
+      n += b - Math.max(a, end + 1) + 1;
+      end = b;
+    }
   }
   return n;
 }

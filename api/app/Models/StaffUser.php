@@ -7,10 +7,15 @@ use Illuminate\Database\Eloquent\Model;
 class StaffUser extends Model
 {
     protected $table = 'staff_user';
+
     protected $primaryKey = 'user_id';
+
     public $timestamps = false;
+
     protected $guarded = [];
+
     protected $hidden = ['password_hash'];
+
     protected $casts = ['is_active' => 'boolean'];
 
     /**
@@ -36,11 +41,25 @@ class StaffUser extends Model
         });
     }
 
-    public function role() { return $this->belongsTo(Role::class, 'role_id'); }
-    public function circle() { return $this->belongsTo(Circle::class, 'circle_id'); }
-    public function students() { return $this->belongsToMany(Student::class, 'student_teacher', 'user_id', 'student_id'); }
+    public function role()
+    {
+        return $this->belongsTo(Role::class, 'role_id');
+    }
 
-    public function roleCode(): string { return $this->role->code; }
+    public function circle()
+    {
+        return $this->belongsTo(Circle::class, 'circle_id');
+    }
+
+    public function students()
+    {
+        return $this->belongsToMany(Student::class, 'student_teacher', 'user_id', 'student_id');
+    }
+
+    public function roleCode(): string
+    {
+        return $this->role->code;
+    }
 
     public function toPublic(): array
     {

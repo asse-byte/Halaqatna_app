@@ -27,14 +27,20 @@ class JuzMapDemoSeeder extends Seeder
         }
         $student = Student::orderBy('student_id')->first();
         $teacher = $student?->teachers()->first();
-        if (!$teacher) return;
+        if (! $teacher) {
+            return;
+        }
 
         // One session per student per day (Table 4.1), so these take days with nothing recorded.
         $taken = $student->sessions()->pluck('session_date')->all();
         $day = Carbon::yesterday();
         foreach (self::PASSAGES as [$surah, $ayahs, $pages]) {
-            if ($student->sessions()->where(['surah_from' => $surah, 'ayah_from' => 1, 'ayah_to' => $ayahs])->exists()) continue;
-            while (in_array($day->toDateString(), $taken, true)) $day->subDay();
+            if ($student->sessions()->where(['surah_from' => $surah, 'ayah_from' => 1, 'ayah_to' => $ayahs])->exists()) {
+                continue;
+            }
+            while (in_array($day->toDateString(), $taken, true)) {
+                $day->subDay();
+            }
             RecitationSession::create([
                 'student_id' => $student->student_id, 'user_id' => $teacher->user_id, 'session_date' => $day->toDateString(),
                 'surah_from' => $surah, 'ayah_from' => 1, 'surah_to' => $surah, 'ayah_to' => $ayahs,

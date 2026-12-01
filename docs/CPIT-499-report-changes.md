@@ -638,3 +638,54 @@ student with one session. **Not checked by eye:** the printed PDF (the tests con
 both languages, not how it looks), the learning-curve figure, dark mode and English for the new
 charts, the audio actually playing (the file answers 200 with `audio/mpeg`), and the change to the
 phone app, which has no test run behind it.
+
+## 14. Before the committee — forgotten passwords, card layout, design polish, code cleanup
+
+Three requests from the team ahead of the defence, plus the supervisor's note on the card
+layout. No endpoint, formula, requirement or table changed; `php artisan test` passes unchanged.
+
+### 14.1 "Forgot your password?" (FR19, FR20)
+
+| Change | Requirement touched | Position |
+|---|---|---|
+| A **"Forgot your password?"** link under the password field on the staff sign-in page. The dialog asks who is signing in. A **Circle Supervisor** gets one WhatsApp button per member of the Halaqtna team; the chat opens with the message already written, and with the e-mail typed in the form if there is one. A **teacher** is told to ask the supervisor of their circle. | FR19, FR20 | Addition. No self-service reset: the existing paths are used — a System Administrator sets a supervisor's password (Circle supervisors page) and a supervisor sets a teacher's (Teachers & students page). The page cannot know who is asking before sign-in, so it never looks up or reveals a supervisor's number. |
+
+The team's numbers are in one file, `frontend/src/lib/support.js`. Students are not covered:
+they sign in with an access code, which their teacher or supervisor reissues.
+
+### 14.2 Cards that line up (the supervisor's note)
+
+| Change | Where | Position |
+|---|---|---|
+| Cards side by side now share one height: the grids no longer pin cards to the top, and a card fills its row. A chart sits in the middle of its card's height; the progress chart's level strip grows with the card; the forecast card keeps its "what if" row at the foot. | `Panel` in `ui-kit.jsx`; the dashboards and the student page | Presentation. |
+| The recognition board uses the full width, with a bar on each row showing that student's value against the leader's. The points history on the badges page is a full-width table. | `Leaderboard.jsx`, `Badges.jsx` | Presentation of FR11 and FR13. |
+
+### 14.3 Design polish
+
+Rounder corners (12 px cards) and a soft shadow on cards; a tinted icon at the head of each card
+and figure; the gold star before each page title; a lapis tint on the current page in the
+sidebar; a faint lapis light across the top of each page. Same colours, type and mark as §12.
+
+### 14.4 Code cleanup
+
+- **Frontend:** Prettier 3.10.1 added as a dev dependency with `npm run format` and
+  `npm run format:check` (`frontend/.prettierrc.json`, 120 columns); every `src` file is
+  formatted with it. Five names that were exported but only used inside their own file are now
+  private. ESLint stays clean.
+- **API:** Laravel Pint (already in `vendor/`) applied with its default Laravel preset to
+  47 files: braces on every `if`, one statement per line, ordered imports. The densest one-line
+  statements were broken into named steps (the session audit entries, the XP and challenge
+  responses, the Juz tiles, the report summaries, the actor arrays), and the "needs follow-up"
+  rule is now a named method, `ReportService::needsFollowUp()`. Its 60% threshold is unchanged and
+  is still written in the code, not in `system_setting`; that was already so before this change.
+- The mobile client was not touched.
+
+### 14.5 Checks
+
+Run on `feat/committee-polish`, 2026-12-01: `php artisan test` — **171 passed (1173 assertions)**;
+`php vendor/bin/pint --test` passed; `npm run lint`, `npm run build` and `npm run format:check` clean;
+`node scripts/check_locales.js` parity OK, 406 keys in each language; offline-queue check 9/9.
+Checked by hand in the running demo: the forgot-password dialog (both WhatsApp links carry the
+right number and message), the supervisor overview, a student's page as staff and as the student,
+the recognition board and the badges page at desktop width in light and dark mode, and the overview
+and recognition board at 375 px with no horizontal overflow.
