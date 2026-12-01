@@ -89,7 +89,9 @@ class StaffController extends Controller
             'password' => 'sometimes|'.self::PASSWORD_RULE,
             'circle_id' => 'sometimes|integer|exists:circle,circle_id',
         ]);
-        if (isset($d['circle_id'])) $this->rbac->requireCircleRecordAccess($a, (int) $d['circle_id']);
+        if (isset($d['circle_id'])) {
+            $this->rbac->requireCircleRecordAccess($a, (int) $d['circle_id']);
+        }
         $passwordReset = isset($d['password']);
         if ($passwordReset) {
             // A reset also signs the account out everywhere: its tokens carry the old hash's fingerprint.

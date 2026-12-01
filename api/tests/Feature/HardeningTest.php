@@ -9,6 +9,7 @@ use App\Models\XpLedger;
 use App\Providers\AppServiceProvider;
 use App\Services\AuthRbacService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\TestCase;
 
@@ -270,7 +271,7 @@ class HardeningTest extends TestCase
 
     public function test_the_evaluation_refusal_is_passed_on_as_a_message(): void
     {
-        $this->fakeHttp(['*' => \Illuminate\Support\Facades\Http::response(['detail' => 'Dataset too small for a meaningful held-out evaluation'], 422)]);
+        $this->fakeHttp(['*' => Http::response(['detail' => 'Dataset too small for a meaningful held-out evaluation'], 422)]);
 
         $this->as($this->token('sys@x.sa'))->getJson('/api/forecast-evaluation')
             ->assertStatus(422)->assertJsonPath('message', 'Dataset too small for a meaningful held-out evaluation');

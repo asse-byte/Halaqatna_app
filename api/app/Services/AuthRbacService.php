@@ -21,11 +21,16 @@ class AuthRbacService
 {
     /** Letters a child cannot confuse on paper: no I/O (1/0), no Q (O), no S (5), no Z (2). */
     public const CODE_LETTERS = 'ABCDEFGHJKLMNPRTUVWXY';
+
     /** Digits with no letter lookalike: no 0 (O), no 1 (I/L). */
     public const CODE_DIGITS = '23456789';
+
     public const MAX_ATTEMPTS = 5;                 // §5.1 NFR3a
+
     public const LOCKOUT_SECONDS = 15 * 60;
+
     public const HOURLY_MAX = 100;                 // §5.1 global secondary limit, per IP
+
     public const HOURLY_SECONDS = 3600;
 
     /**
@@ -91,7 +96,7 @@ class AuthRbacService
         // distinct answer would confirm both that the email exists and that the password
         // was right (§5.1).
         $passwordOk = Hash::check($password, $user?->password_hash ?? $this->dummyHash());
-        if (!$user || !$passwordOk || !$user->is_active) {
+        if (! $user || ! $passwordOk || ! $user->is_active) {
             $this->failAttempt($key, $hourlyKey, 'staff_login', ['ip' => $ip, 'email' => $email]);
         }
         RateLimiter::clear($key);
@@ -120,10 +125,11 @@ class AuthRbacService
         $this->guardAttempts($key, self::MAX_ATTEMPTS);
 
         $student = Student::where('access_code', $code)->first();
-        if (!$student || !$student->is_active) {
+        if (! $student || ! $student->is_active) {
             $this->failAttempt($key, $hourlyKey, 'student_login', ['ip' => $ip]);
         }
         RateLimiter::clear($key);
+
         // The circle comes back with the student so the dashboard can name it straight away,
         // instead of showing a bare separator until the next page load refreshes the actor.
         return [
@@ -143,6 +149,7 @@ class AuthRbacService
         $this->requireStudentManagement($actor, $student);
         // One live link per student: issuing a new one retires the previous one.
         ProgressShareLink::where('student_id', $student->student_id)->whereNull('revoked_at')->update(['revoked_at' => now()]);
+
         return ProgressShareLink::create([
             'student_id' => $student->student_id,
             'created_by_user_id' => $actor['id'],
@@ -165,9 +172,10 @@ class AuthRbacService
     public function resolveShareToken(string $token): ProgressShareLink
     {
         $link = ProgressShareLink::where('token', $token)->first();
-        if (!$link || !$link->isActive()) {
+        if (! $link || ! $link->isActive()) {
             throw new HttpException(404, 'Not found');
         }
+
         return $link;
     }
 
@@ -199,9 +207,14 @@ class AuthRbacService
         $pick = fn (string $set) => $set[random_int(0, strlen($set) - 1)];
         do {
             $code = '';
-            for ($i = 0; $i < 3; $i++) $code .= $pick(self::CODE_LETTERS);
-            for ($i = 0; $i < 3; $i++) $code .= $pick(self::CODE_DIGITS);
+            for ($i = 0; $i < 3; $i++) {
+                $code .= $pick(self::CODE_LETTERS);
+            }
+            for ($i = 0; $i < 3; $i++) {
+                $code .= $pick(self::CODE_DIGITS);
+            }
         } while (Student::where('access_code', $code)->exists());
+
         return $code;
     }
 
@@ -260,7 +273,7 @@ class AuthRbacService
     public function resolveActor(Request $request): array
     {
         $header = $request->header('Authorization', '');
-        if (!str_starts_with($header, 'Bearer ')) {
+        if (! str_starts_with($header, 'Bearer ')) {
             throw new HttpException(401, 'Not authenticated');
         }
         $secret = $this->secret();
@@ -274,19 +287,31 @@ class AuthRbacService
 
         if ($type === 'staff') {
             $user = StaffUser::with('role')->find($payload['sub'] ?? null);
-            if (!$user || !$user->is_active || !hash_equals($this->credentialVersion($user->password_hash), $version)) {
+            if (! $user || ! $user->is_active || ! hash_equals($this->credentialVersion($user->password_hash), $version)) {
                 throw new HttpException(401, 'Session expired — please sign in again');
             }
 
-            return ['type' => 'staff', 'id' => $user->user_id, 'role' => $user->roleCode(), 'circle_id' => $user->circle_id, 'model' => $user];
+            return [
+                'type' => 'staff',
+                'id' => $user->user_id,
+                'role' => $user->roleCode(),
+                'circle_id' => $user->circle_id,
+                'model' => $user,
+            ];
         }
         if ($type === 'student') {
             $student = Student::find($payload['sub'] ?? null);
-            if (!$student || !$student->is_active || !hash_equals($this->credentialVersion($student->access_code), $version)) {
+            if (! $student || ! $student->is_active || ! hash_equals($this->credentialVersion($student->access_code), $version)) {
                 throw new HttpException(401, 'Session expired — please sign in again');
             }
 
-            return ['type' => 'student', 'id' => $student->student_id, 'role' => 'STUDENT', 'circle_id' => $student->circle_id, 'model' => $student];
+            return [
+                'type' => 'student',
+                'id' => $student->student_id,
+                'role' => 'STUDENT',
+                'circle_id' => $student->circle_id,
+                'model' => $student,
+            ];
         }
         throw new HttpException(401, 'Invalid token type');
     }
@@ -294,12 +319,15 @@ class AuthRbacService
     // ---------- Authorization decisions ----------
     public function requireRole(array $actor, array $roles): void
     {
-        if (!in_array($actor['role'], $roles, true)) {
+        if (! in_array($actor['role'], $roles, true)) {
             throw new HttpException(403, 'Forbidden for role '.$actor['role']);
         }
     }
 
-    public function isStaff(array $actor): bool { return $actor['type'] === 'staff'; }
+    public function isStaff(array $actor): bool
+    {
+        return $actor['type'] === 'staff';
+    }
 
     /**
      * FR19 / UC1–UC3, UC8 — deployment administration: circles, circle supervisors,
@@ -340,7 +368,9 @@ class AuthRbacService
      */
     public function requireCircleRecordAccess(array $actor, int $circleId): void
     {
-        if ($actor['role'] === 'SYS_ADMIN') return;
+        if ($actor['role'] === 'SYS_ADMIN') {
+            return;
+        }
         $this->requireCircleAccess($actor, $circleId);
     }
 
@@ -356,10 +386,15 @@ class AuthRbacService
             throw new HttpException(403, 'System administrators cannot be modified here');
         }
         if ($actor['role'] === 'SYS_ADMIN') {
-            if ($target->roleCode() !== 'CIRCLE_ADMIN') throw new HttpException(403, 'A System Administrator manages circle supervisors only');
+            if ($target->roleCode() !== 'CIRCLE_ADMIN') {
+                throw new HttpException(403, 'A System Administrator manages circle supervisors only');
+            }
+
             return;
         }
-        if ($target->roleCode() !== 'TEACHER') throw new HttpException(403, 'A Circle Supervisor manages teachers only');
+        if ($target->roleCode() !== 'TEACHER') {
+            throw new HttpException(403, 'A Circle Supervisor manages teachers only');
+        }
         $this->requireCircleAccess($actor, (int) $target->circle_id);
     }
 
@@ -371,7 +406,10 @@ class AuthRbacService
     public function requireStudentAccess(array $actor, Student $student): void
     {
         if ($actor['type'] === 'student') {
-            if ((int) $actor['id'] !== (int) $student->student_id) throw new HttpException(403, 'Students may only access their own data');
+            if ((int) $actor['id'] !== (int) $student->student_id) {
+                throw new HttpException(403, 'Students may only access their own data');
+            }
+
             return;
         }
         $this->requireAssignedStaff($actor, $student);
@@ -380,7 +418,9 @@ class AuthRbacService
     /** Writes on a student (sessions, access code, roster edits): the circle's supervisor, or an assigned teacher. */
     public function requireStudentManagement(array $actor, Student $student): void
     {
-        if ($actor['type'] !== 'staff') throw new HttpException(403, 'Staff only');
+        if ($actor['type'] !== 'staff') {
+            throw new HttpException(403, 'Staff only');
+        }
         $this->requireAssignedStaff($actor, $student);
     }
 
@@ -388,7 +428,7 @@ class AuthRbacService
     private function requireAssignedStaff(array $actor, Student $student): void
     {
         $this->requireCircleAccess($actor, (int) $student->circle_id);
-        if ($actor['role'] === 'TEACHER' && !$student->teachers()->where('staff_user.user_id', $actor['id'])->exists()) {
+        if ($actor['role'] === 'TEACHER' && ! $student->teachers()->where('staff_user.user_id', $actor['id'])->exists()) {
             throw new HttpException(403, 'This student is not assigned to you');
         }
     }

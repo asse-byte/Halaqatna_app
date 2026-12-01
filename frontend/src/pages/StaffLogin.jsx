@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { ArrowLeft } from "lucide-react";
 import { useT } from "../lib/i18n";
 import { InstallApp } from "../components/InstallApp";
+import { ForgotPassword } from "../components/ForgotPassword";
 import { homeFor, useAuth } from "../lib/auth";
 import { errMsg } from "../lib/api";
 import { LangThemeToggles } from "../components/Shell";
@@ -47,7 +48,9 @@ export function LoginPanel({ className = "", compact = false }) {
             <Seal className="h-8 w-8" />
             <span className="font-display text-xl font-semibold">{t("app_name")}</span>
           </div>
-          <blockquote className="mt-5 font-quran text-[24px] leading-[1.8]" lang="ar" dir="rtl">{VERSE}</blockquote>
+          <blockquote className="mt-5 font-quran text-[24px] leading-[1.8]" lang="ar" dir="rtl">
+            {VERSE}
+          </blockquote>
           <div className="text-[11px] opacity-70">{t("verse_ref")}</div>
         </div>
       </section>
@@ -61,13 +64,19 @@ export function LoginPanel({ className = "", compact = false }) {
           <Seal className="h-10 w-10" />
           <div>
             <div className="font-display text-2xl font-semibold leading-tight">{t("app_name")}</div>
-            <div className="text-xs opacity-70" dir="ltr">CPIT-499 · King Abdulaziz University</div>
+            <div className="text-xs opacity-70" dir="ltr">
+              CPIT-499 · King Abdulaziz University
+            </div>
           </div>
         </div>
         <figure>
-          <blockquote className="font-quran text-[28px] leading-[1.9] lg:text-[40px]" lang="ar" dir="rtl">{VERSE}</blockquote>
+          <blockquote className="font-quran text-[28px] leading-[1.9] lg:text-[40px]" lang="ar" dir="rtl">
+            {VERSE}
+          </blockquote>
           <figcaption className="mt-2 text-xs opacity-70">{t("verse_ref")}</figcaption>
-          <p className="mt-8 max-w-sm border-t border-white/15 pt-4 text-sm leading-relaxed opacity-80">{t("tagline")}</p>
+          <p className="mt-8 max-w-sm border-t border-white/15 pt-4 text-sm leading-relaxed opacity-80">
+            {t("tagline")}
+          </p>
         </figure>
       </div>
     </section>
@@ -85,7 +94,13 @@ export default function StaffLogin() {
   const submit = async (e, em = email, pw = password) => {
     e?.preventDefault();
     setBusy(true);
-    try { nav(homeFor(await loginStaff(em, pw))); } catch (err) { toast.error(errMsg(err)); } finally { setBusy(false); }
+    try {
+      nav(homeFor(await loginStaff(em, pw)));
+    } catch (err) {
+      toast.error(errMsg(err));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -93,15 +108,44 @@ export default function StaffLogin() {
       <LoginPanel className="hidden lg:block" />
       <LoginPanel compact className="lg:hidden" />
       <section className="flex flex-1 flex-col px-5 py-5 sm:px-10 lg:min-h-screen">
-        <div className="flex justify-end"><LangThemeToggles /></div>
+        <div className="flex justify-end">
+          <LangThemeToggles />
+        </div>
 
         <div className="my-auto w-full max-w-[400px] self-center py-8 lg:py-10">
           <div className="eyebrow">{t("staff_login")}</div>
           <h1 className="mt-1 font-display text-[32px] font-semibold leading-tight">{t("sign_in")}</h1>
           <form onSubmit={submit} className="mt-8 space-y-4" data-testid="staff-login-form">
-            <Field label={t("email")}><input data-testid="login-email-input" className={inputCls} type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required dir="ltr" /></Field>
-            <Field label={t("password")}><input data-testid="login-password-input" className={inputCls} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required dir="ltr" /></Field>
-            <button data-testid="login-submit-button" className={`${btnPrimary} w-full !py-3`} disabled={busy}>{busy ? t("signing_in") : t("sign_in")}</button>
+            <Field label={t("email")}>
+              <input
+                data-testid="login-email-input"
+                className={inputCls}
+                type="email"
+                autoComplete="username"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                dir="ltr"
+              />
+            </Field>
+            <Field label={t("password")}>
+              <input
+                data-testid="login-password-input"
+                className={inputCls}
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                dir="ltr"
+              />
+            </Field>
+            <div className="-mt-1 flex justify-end">
+              <ForgotPassword email={email} />
+            </div>
+            <button data-testid="login-submit-button" className={`${btnPrimary} w-full !py-3`} disabled={busy}>
+              {busy ? t("signing_in") : t("sign_in")}
+            </button>
           </form>
 
           {DEMO.length > 0 && (
@@ -109,22 +153,37 @@ export default function StaffLogin() {
               <div className="eyebrow mb-2">{t("demo_accounts")}</div>
               <div className="panel divide-y divide-border rounded-lg">
                 {DEMO.map(([role, em, pw]) => (
-                  <button key={role} data-testid={`demo-login-${role}`} onClick={(e) => { setEmail(em); setPassword(pw); submit(e, em, pw); }}
-                    className="flex w-full items-center justify-between gap-3 px-4 py-3 text-start text-sm transition-colors first:rounded-t-lg last:rounded-b-lg hover:bg-muted/60">
+                  <button
+                    key={role}
+                    data-testid={`demo-login-${role}`}
+                    onClick={(e) => {
+                      setEmail(em);
+                      setPassword(pw);
+                      submit(e, em, pw);
+                    }}
+                    className="flex w-full items-center justify-between gap-3 px-4 py-3 text-start text-sm transition-colors first:rounded-t-lg last:rounded-b-lg hover:bg-muted/60"
+                  >
                     <span className="font-semibold">{t(`role_${role}`)}</span>
-                    <span className="truncate font-mono text-xs text-muted-foreground" dir="ltr">{em}</span>
+                    <span className="truncate font-mono text-xs text-muted-foreground" dir="ltr">
+                      {em}
+                    </span>
                   </button>
                 ))}
               </div>
             </div>
           )}
 
-          <Link to="/student-login" data-testid="go-student-login-link"
-            className="group mt-6 flex items-center justify-between gap-3 border-t border-border pt-5 text-sm font-semibold text-primary">
+          <Link
+            to="/student-login"
+            data-testid="go-student-login-link"
+            className="group mt-6 flex items-center justify-between gap-3 border-t border-border pt-5 text-sm font-semibold text-primary"
+          >
             <span className="underline-offset-4 group-hover:underline">{t("i_am_student")}</span>
             <ArrowLeft size={16} className="shrink-0 ltr:-scale-x-100" />
           </Link>
-          <div className="mt-5"><InstallApp /></div>
+          <div className="mt-5">
+            <InstallApp />
+          </div>
         </div>
       </section>
     </div>

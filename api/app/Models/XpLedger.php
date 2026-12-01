@@ -8,7 +8,10 @@ use Illuminate\Database\Eloquent\Model;
 class XpLedger extends Model
 {
     protected $table = 'xp_ledger';
+
     protected $primaryKey = 'entry_id';
+
     public $timestamps = false;
+
     protected $guarded = [];
 }

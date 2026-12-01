@@ -38,7 +38,10 @@ class CircleController extends Controller
     {
         $a = $this->actor($r);
         $q = Circle::withCount(['students', 'staff']);
-        if ($scope = $this->rbac->scopeCircleId($a)) $q->where('circle_id', $scope);
+        if ($scope = $this->rbac->scopeCircleId($a)) {
+            $q->where('circle_id', $scope);
+        }
+
         return response()->json($q->orderBy('name')->get());
     }
 
@@ -49,6 +52,7 @@ class CircleController extends Controller
         $d = $r->validate(['name' => 'required|string|max:120', 'location' => 'nullable|string|max:160', 'schedule_time' => 'nullable|date_format:H:i']);
         $c = Circle::create($d);
         $this->audit->log($a, 'CREATE', 'circle', $c->circle_id, $d);
+
         return response()->json($c, 201);
     }
 
@@ -60,6 +64,7 @@ class CircleController extends Controller
         $d = $r->validate(['name' => 'sometimes|string|max:120', 'location' => 'nullable|string|max:160', 'schedule_time' => 'nullable|date_format:H:i']);
         $c->update($d);
         $this->audit->log($a, 'UPDATE', 'circle', $c->circle_id, $d);
+
         return response()->json($c);
     }
 
@@ -69,6 +74,7 @@ class CircleController extends Controller
         // The circle as an administrative object (FR19) is the System Administrator's
         // business; its contents are not. Circle staff reach it through their own scope.
         $this->rbac->requireCircleRecordAccess($a, $id);
+
         return response()->json(Circle::withCount(['students', 'staff'])->findOrFail($id));
     }
 
@@ -99,6 +105,7 @@ class CircleController extends Controller
         $this->rbac->requireCircleAccess($a, $id);
         $criterion = $r->query('criterion', 'momentum');
         abort_unless(in_array($criterion, ['momentum', 'precision', 'consistency', 'review_depth'], true), 422, 'Unknown criterion');
+
         return response()->json(['criterion' => $criterion, 'circle_id' => $id, 'rows' => $g->leaderboard(Circle::findOrFail($id), $criterion)]);
     }
 
@@ -108,6 +115,7 @@ class CircleController extends Controller
         $a = $this->actor($r);
         $this->rbac->requireRole($a, ['CIRCLE_ADMIN']);
         $this->rbac->requireCircleAccess($a, $id);
+
         return response()->json($reports->circleReport(Circle::findOrFail($id)));
     }
 
@@ -118,6 +126,7 @@ class CircleController extends Controller
         $this->rbac->requireRole($a, ['CIRCLE_ADMIN', 'TEACHER']);
         $this->rbac->requireCircleAccess($a, $id);
         $teacherId = $a['role'] === 'TEACHER' ? (int) $a['id'] : null;
+
         return response()->json($reports->dashboard(Circle::findOrFail($id), $teacherId));
     }
 
@@ -129,6 +138,7 @@ class CircleController extends Controller
         $locale = in_array($r->query('locale'), ['ar', 'en'], true) ? $r->query('locale') : 'ar';
         $pdf = $reports->circlePdf(Circle::findOrFail($id), $locale);
         $this->audit->log($a, 'VIEW', 'circle_report', $id, ['format' => 'pdf', 'locale' => $locale]);
+
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="circle_'.$id.'.pdf"']);
     }
 
@@ -145,6 +155,7 @@ class CircleController extends Controller
         abort_if($c->students_count > 0 || $c->staff_count > 0, 409, 'This circle still has a supervisor, teachers or students. Move or remove them first.');
         $c->delete();
         $this->audit->log($a, 'DELETE', 'circle', $id, ['name' => $c->name]);
+
         return response()->json(['deleted' => true]);
     }
 
@@ -166,6 +177,7 @@ class CircleController extends Controller
             'role_id' => Role::where('code', 'CIRCLE_ADMIN')->value('role_id'), 'locale' => $d['locale'] ?? 'ar',
         ]));
         $this->audit->log($a, 'CREATE', 'staff_user', $u->user_id, ['role' => 'CIRCLE_ADMIN', 'circle_id' => $d['circle_id']]);
+
         return response()->json($u->load('role')->toPublic(), 201);
     }
 
@@ -173,6 +185,7 @@ class CircleController extends Controller
     public function settings(Request $r)
     {
         $this->rbac->requireDeploymentAdmin($this->actor($r));
+
         return response()->json(SystemSetting::orderBy('setting_key')->get());
     }
 
@@ -205,6 +218,7 @@ class CircleController extends Controller
             SystemSetting::where('setting_key', $k)->update(['setting_value' => (string) $v]);
         }
         $this->audit->log($a, 'UPDATE', 'system_setting', null, $d['settings'] ?? []);
+
         return response()->json(SystemSetting::orderBy('setting_key')->get());
     }
 }

@@ -96,7 +96,7 @@ class SessionController extends Controller
                     'student_id' => $student->student_id,
                     'session_date' => $d['session_date'],
                 ]);
-                if (!$session->exists) {
+                if (! $session->exists) {
                     $session->fill(['user_id' => $a['id'], 'pages_memorized' => 0, 'session_type' => 'NEW']);
                 }
                 $session->attendance_status = $e['attendance_status'];
@@ -238,7 +238,12 @@ class SessionController extends Controller
             $s->fill($this->recitationFields($d) + ['user_id' => $a['id'], 'session_type' => $d['session_type'] ?? 'NEW'])->save();
             $errors = $this->writeErrors($s, $d);
             $g->syncSessionXp($student, $s);
-            $this->audit->log($a, 'CREATE', 'session', $s->session_id, ['student_id' => $student->student_id, 'errors' => $errors, 'pages' => $s->pages_memorized, 'client_uuid' => $d['client_uuid'] ?? null]);
+            $this->audit->log($a, 'CREATE', 'session', $s->session_id, [
+                'student_id' => $student->student_id,
+                'errors' => $errors,
+                'pages' => $s->pages_memorized,
+                'client_uuid' => $d['client_uuid'] ?? null,
+            ]);
 
             return $s;
         });
@@ -281,11 +286,18 @@ class SessionController extends Controller
 
         $before = ['pages' => (float) $s->pages_memorized, 'date' => (string) $s->session_date, 'attendance' => $s->attendance_status];
         DB::transaction(function () use ($d, $s, $a, $student, $before, $g) {
-            $s->fill($this->recitationFields($d) + ['session_date' => $d['session_date'], 'session_type' => $d['session_type'] ?? $s->session_type])->save();
+            $s->fill($this->recitationFields($d) + [
+                'session_date' => $d['session_date'],
+                'session_type' => $d['session_type'] ?? $s->session_type,
+            ])->save();
             $this->writeErrors($s, $d);
             $g->syncSessionXp($student, $s);
-            $this->audit->log($a, 'UPDATE', 'session', $s->session_id, ['student_id' => $s->student_id, 'before' => $before,
-                'after' => ['pages' => (float) $s->pages_memorized, 'date' => (string) $s->session_date, 'attendance' => $s->attendance_status]]);
+            $after = ['pages' => (float) $s->pages_memorized, 'date' => (string) $s->session_date, 'attendance' => $s->attendance_status];
+            $this->audit->log($a, 'UPDATE', 'session', $s->session_id, [
+                'student_id' => $s->student_id,
+                'before' => $before,
+                'after' => $after,
+            ]);
         });
 
         $metrics = $analytics->metrics($student);

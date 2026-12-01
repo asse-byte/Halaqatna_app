@@ -153,7 +153,9 @@ class RbacTest extends TestCase
     // ---- FR19 ----
     public function test_only_sys_admin_manages_circles_admins_settings_and_audit(): void
     {
-        $a = $this->token('a1@x.sa'); $t = $this->token('t1@x.sa'); $s = $this->token('sys@x.sa');
+        $a = $this->token('a1@x.sa');
+        $t = $this->token('t1@x.sa');
+        $s = $this->token('sys@x.sa');
         $this->as($a)->postJson('/api/circles', ['name' => 'X'])->assertStatus(403);
         $this->as($t)->postJson('/api/circles', ['name' => 'X'])->assertStatus(403);
         $this->as($s)->postJson('/api/circles', ['name' => 'X'])->assertStatus(201);

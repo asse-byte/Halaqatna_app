@@ -66,8 +66,11 @@ class AnalyticsEngine
     public function mastery(Collection $sessions): ?float
     {
         $densities = $this->latest($sessions, 8)->map(fn ($s) => $this->errorDensity($s))->filter(fn ($d) => $d !== null);
-        if ($densities->isEmpty()) return null;
+        if ($densities->isEmpty()) {
+            return null;
+        }
         $dMean = $densities->avg();
+
         return round(100 * (1 - min(1, $dMean / $this->dMax())), 1);
     }
 
@@ -79,7 +82,9 @@ class AnalyticsEngine
     public function sessionAccuracy(RecitationSession $s): ?float
     {
         $d = $this->errorDensity($s);
-        if ($d === null) return null;
+        if ($d === null) {
+            return null;
+        }
 
         return round(100 * (1 - min(1, $d / $this->dMax())), 1);
     }
@@ -87,16 +92,23 @@ class AnalyticsEngine
     /** Pages per ISO week, filled from the first session week to the current week. */
     public function weeklyPages(Collection $sessions, ?callable $filter = null): array
     {
-        if ($sessions->isEmpty()) return [];
+        if ($sessions->isEmpty()) {
+            return [];
+        }
         $start = Carbon::parse($sessions->first()->session_date)->startOfWeek();
         $end = Carbon::now()->startOfWeek();
         $weeks = [];
-        for ($w = $start->copy(); $w <= $end; $w->addWeek()) $weeks[$w->toDateString()] = 0.0;
+        for ($w = $start->copy(); $w <= $end; $w->addWeek()) {
+            $weeks[$w->toDateString()] = 0.0;
+        }
         foreach ($sessions as $s) {
-            if ($filter && !$filter($s)) continue;
+            if ($filter && ! $filter($s)) {
+                continue;
+            }
             $k = Carbon::parse($s->session_date)->startOfWeek()->toDateString();
             $weeks[$k] = ($weeks[$k] ?? 0) + (float) $s->pages_memorized;
         }
+
         return $weeks;
     }
 
@@ -108,22 +120,31 @@ class AnalyticsEngine
         foreach ($this->weeklyPages($sessions) as $pages) {
             $ewma = $ewma === null ? $pages : $alpha * $pages + (1 - $alpha) * $ewma;
         }
+
         return round($ewma ?? 0, 2);
     }
 
     // §3.5 precision
     public function precision(Collection $sessions): ?float
     {
-        if ($sessions->isEmpty()) return null;
-        $total = 0.0; $high = 0.0;
+        if ($sessions->isEmpty()) {
+            return null;
+        }
+        $total = 0.0;
+        $high = 0.0;
         foreach ($sessions as $s) {
             foreach ($s->errors as $e) {
                 $w = (float) $e->errorType->weight;
                 $total += $w;
-                if (in_array($e->errorType->code, self::HIGH_SEVERITY, true)) $high += $w;
+                if (in_array($e->errorType->code, self::HIGH_SEVERITY, true)) {
+                    $high += $w;
+                }
             }
         }
-        if ($total == 0) return 100.0;
+        if ($total == 0) {
+            return 100.0;
+        }
+
         return round(100 * (1 - $high / $total), 1);
     }
 
@@ -131,8 +152,11 @@ class AnalyticsEngine
     public function consistency(Collection $sessions): ?float
     {
         $last = $this->latest($sessions, 8);
-        if ($last->isEmpty()) return null;
+        if ($last->isEmpty()) {
+            return null;
+        }
         $attended = $last->filter(fn ($s) => in_array($s->attendance_status, ['P', 'L'], true))->count();
+
         return round($attended / $last->count() * 100, 1);
     }
 
@@ -141,7 +165,8 @@ class AnalyticsEngine
     {
         $since = Carbon::now()->subWeeks(4)->toDateString();
         $recent = $sessions->filter(fn ($s) => $s->session_date >= $since);
-        $new = 0.0; $review = 0.0;
+        $new = 0.0;
+        $review = 0.0;
         foreach ($recent as $s) {
             $p = (float) $s->pages_memorized;
             match ($s->session_type) {
@@ -152,25 +177,34 @@ class AnalyticsEngine
         }
         // Undefined with no new pages to divide by — the student is excluded from the
         // review-depth leaderboard rather than being ranked on a fabricated number.
-        if ($new == 0) return null;
+        if ($new == 0) {
+            return null;
+        }
+
         return round($review / $new, 2);
     }
 
     public function attendanceRate(Collection $sessions): float
     {
-        if ($sessions->isEmpty()) return 0.0;
+        if ($sessions->isEmpty()) {
+            return 0.0;
+        }
+
         return round($sessions->filter(fn ($s) => in_array($s->attendance_status, ['P', 'L'], true))->count() / $sessions->count(), 3);
     }
 
     public function meanErrorDensity(Collection $sessions): float
     {
         $d = $sessions->map(fn ($s) => $this->errorDensity($s))->filter(fn ($x) => $x !== null);
+
         return $d->isEmpty() ? 0.0 : round($d->avg(), 3);
     }
 
     public function totalNewPages(Collection $sessions): float
     {
-        return $sessions->sum(fn ($s) => match ($s->session_type) { 'REVIEW' => 0, 'MIXED' => $s->pages_memorized / 2, default => $s->pages_memorized });
+        return $sessions->sum(fn ($s) => match ($s->session_type) {
+            'REVIEW' => 0, 'MIXED' => $s->pages_memorized / 2, default => $s->pages_memorized
+        });
     }
 
     /**
@@ -188,7 +222,9 @@ class AnalyticsEngine
      */
     public function trend(Collection $sessions): array
     {
-        if ($sessions->isEmpty()) return [];
+        if ($sessions->isEmpty()) {
+            return [];
+        }
         $ordered = $sessions->sortBy('session_date')->values();
 
         // Each session's week is resolved once. Parsing the date inside the per-week loop
@@ -250,9 +286,10 @@ class AnalyticsEngine
         $earlier = array_slice($trend, -8, 4);
         $mean = function (array $rows, string $key): ?float {
             $vals = array_values(array_filter(array_column($rows, $key), fn ($v) => $v !== null));
+
             return $vals ? array_sum($vals) / count($vals) : null;
         };
-        if (count($trend) < 4 || !$earlier) {
+        if (count($trend) < 4 || ! $earlier) {
             return ['direction' => 'NEW', 'level_change' => null, 'pages_change' => null];
         }
         $dLevel = ($mean($recent, 'level') ?? 0) - ($mean($earlier, 'level') ?? 0);
@@ -261,7 +298,7 @@ class AnalyticsEngine
         $down = $dLevel < -3 || $dPages < -0.25;
 
         return [
-            'direction' => $up && !$down ? 'UP' : ($down && !$up ? 'DOWN' : 'STEADY'),
+            'direction' => $up && ! $down ? 'UP' : ($down && ! $up ? 'DOWN' : 'STEADY'),
             'level_change' => round($dLevel, 1),
             'pages_change' => round($dPages, 2),
         ];
@@ -291,6 +328,7 @@ class AnalyticsEngine
         $sessions = $this->sessions($student);
         $newPages = $this->totalNewPages($sessions);
         $trend = $this->trend($sessions);
+
         return [
             'student_id' => $student->student_id,
             'trend' => $trend,

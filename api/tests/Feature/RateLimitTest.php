@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Services\AuthRbacService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
@@ -44,14 +47,14 @@ class RateLimitTest extends TestCase
     {
         foreach (['cache', 'cache_locks'] as $table) {
             $this->assertTrue(
-                \Illuminate\Support\Facades\Schema::hasTable($table),
+                Schema::hasTable($table),
                 "Missing `{$table}` table: CACHE_STORE=database backs the §5.1 rate limiter, so "
                 .'login would fail with "no such table" on a fresh deployment.'
             );
         }
 
         // The driver must actually work end to end, not merely have a table.
-        $store = \Illuminate\Support\Facades\Cache::store('database');
+        $store = Cache::store('database');
         $store->put('halaqtna-throttle-probe', 'ok', 60);
         $this->assertSame('ok', $store->get('halaqtna-throttle-probe'));
     }
@@ -125,7 +128,7 @@ class RateLimitTest extends TestCase
         for ($i = 0; $i < 5; $i++) {
             $this->studentAttempt('ZZZZ9999');
         }
-        $rows = \App\Models\AuditLog::where('entity', 'auth_lockout')->get();
+        $rows = AuditLog::where('entity', 'auth_lockout')->get();
         $this->assertContains('staff_login', $rows->pluck('payload_json.scope')->all());
         $this->assertContains('student_login', $rows->pluck('payload_json.scope')->all());
 

@@ -75,12 +75,15 @@ class MlClient
     {
         try {
             $resp = $this->post($student, $metrics, $remainingPages);
-            if (!$resp->successful()) return null;
+            if (! $resp->successful()) {
+                return null;
+            }
             $d = $resp->json();
 
             return ['eta_days' => max(0, (int) $d['eta_days']), 'predicted_completion_date' => $d['predicted_completion_date']];
         } catch (\Throwable $e) {
             Log::warning('ML service unavailable: '.$e->getMessage());
+
             return null;
         }
     }
@@ -89,8 +92,11 @@ class MlClient
     {
         try {
             $resp = $this->post($student, $metrics, AnalyticsEngine::PAGES_PER_JUZ - ($metrics['pages_in_current_juz'] ?? 0));
-            if (!$resp->successful()) return null;
+            if (! $resp->successful()) {
+                return null;
+            }
             $d = $resp->json();
+
             // New row every time — old predictions are never overwritten.
             return Prediction::create([
                 'student_id' => $student->student_id,
@@ -101,6 +107,7 @@ class MlClient
             ]);
         } catch (\Throwable $e) {
             Log::warning('ML service unavailable: '.$e->getMessage());
+
             return null;
         }
     }
@@ -139,7 +146,7 @@ class MlClient
             'cold_start' => $attended < $minSessions,
             'attendance_pct' => (int) round($rate * 100),
             'sessions_per_week' => $weeks > 0 ? round($attended / $weeks, 1) : null,
-            'pace_pages_per_week' => $eta > 0 && !$noEstimate && !$this->isStale($student) ? round($remaining / $eta * 7, 1) : null,
+            'pace_pages_per_week' => $eta > 0 && ! $noEstimate && ! $this->isStale($student) ? round($remaining / $eta * 7, 1) : null,
             'no_estimate' => $noEstimate,
         ];
     }
