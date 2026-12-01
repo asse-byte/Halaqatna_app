@@ -31,17 +31,20 @@ class CreateSystemAdministrator extends Command
     public function handle(AuditLogger $audit): int
     {
         $email = strtolower(trim((string) $this->argument('email')));
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 160) {
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 160) {
             $this->error("'{$email}' is not a valid email address.");
+
             return self::FAILURE;
         }
         if (StaffUser::where('email', $email)->exists()) {
             $this->error("An account with {$email} already exists. Nothing was changed.");
+
             return self::FAILURE;
         }
         $roleId = Role::where('code', 'SYS_ADMIN')->value('role_id');
-        if (!$roleId) {
+        if (! $roleId) {
             $this->error('The SYS_ADMIN role does not exist. Run the seeder first.');
+
             return self::FAILURE;
         }
 

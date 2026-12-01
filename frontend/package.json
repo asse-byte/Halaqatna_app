@@ -22,7 +22,9 @@
     "lint": "eslint src",
     "check:locales": "node ../scripts/check_locales.js",
     "check:offline": "node --test ../scripts/check_offline_queue.mjs",
-    "check:juz": "node --test ../scripts/check_juz_map.mjs"
+    "check:juz": "node --test ../scripts/check_juz_map.mjs",
+    "format": "prettier --write \"src/**/*.{js,jsx}\"",
+    "format:check": "prettier --check \"src/**/*.{js,jsx}\""
   },
   "devDependencies": {
     "@eslint/js": "9.39.1",
@@ -33,6 +35,7 @@
     "eslint-plugin-react-hooks": "5.2.0",
     "globals": "15.15.0",
     "postcss": "8.5.28",
+    "prettier": "3.10.1",
     "tailwindcss": "3.4.17",
     "vite": "^8.3.0"
   }

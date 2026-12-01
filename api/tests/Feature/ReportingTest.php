@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Circle;
+use App\Models\XpLedger;
 use App\Services\ReportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -49,7 +50,7 @@ class ReportingTest extends TestCase
         $this->assertNotNull($body['metrics']['mastery']);
         $this->assertSame(5.0, (float) $body['metrics']['total_pages']);
         // FR13 — the total is the ledger sum, never a stored column.
-        $this->assertSame($body['xp_total'], (int) \App\Models\XpLedger::where('student_id', $this->s1->student_id)->sum('points'));
+        $this->assertSame($body['xp_total'], (int) XpLedger::where('student_id', $this->s1->student_id)->sum('points'));
 
         // §3.1 weighted error load is reported per session, from error_type.weight (3NF).
         $loads = collect($body['sessions'])->pluck('error_load')->sort()->values()->all();
