@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Challenge;
 use App\Models\Circle;
 use App\Models\SystemSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -244,7 +245,7 @@ class AdministrationTest extends TestCase
     /** UC23 — joining a challenge, and the guard against joining twice. */
     public function test_a_student_joins_a_challenge_once(): void
     {
-        $c = \App\Models\Challenge::create([
+        $c = Challenge::create([
             'title_ar' => 'تحدٍ', 'title_en' => 'Ten pages', 'target_value' => 10, 'duration_days' => 14, 'xp_reward' => 150,
         ]);
         $me = $this->studentToken('AAAA1111');
@@ -259,7 +260,7 @@ class AdministrationTest extends TestCase
     /** FR16 — a student cannot join a challenge on someone else's behalf. */
     public function test_a_student_cannot_join_a_challenge_for_another_student(): void
     {
-        $c = \App\Models\Challenge::create([
+        $c = Challenge::create([
             'title_ar' => 'تحدٍ', 'title_en' => 'Ten pages', 'target_value' => 10, 'duration_days' => 14, 'xp_reward' => 150,
         ]);
 

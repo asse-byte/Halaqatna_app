@@ -24,7 +24,14 @@ export default function StudentLogin() {
   const submit = async (e, c = code) => {
     e?.preventDefault();
     setBusy(true);
-    try { await loginStudent(c); nav("/student"); } catch (err) { toast.error(errMsg(err)); } finally { setBusy(false); }
+    try {
+      await loginStudent(c);
+      nav("/student");
+    } catch (err) {
+      toast.error(errMsg(err));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -32,7 +39,9 @@ export default function StudentLogin() {
       <LoginPanel className="hidden lg:block" />
       <LoginPanel compact className="lg:hidden" />
       <section className="flex flex-1 flex-col px-5 py-5 sm:px-10 lg:min-h-screen">
-        <div className="flex justify-end"><LangThemeToggles /></div>
+        <div className="flex justify-end">
+          <LangThemeToggles />
+        </div>
 
         <div className="my-auto w-full max-w-[400px] self-center py-8 lg:py-10">
           <div className="eyebrow">{t("student_login")}</div>
@@ -41,9 +50,31 @@ export default function StudentLogin() {
           <form onSubmit={submit} className="mt-8 space-y-4" data-testid="student-login-form">
             {/* Accepts up to 12 characters so the eight-character codes issued before the
                 change still sign in; new codes are six. */}
-            <input data-testid="student-code-input" dir="ltr" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12))} maxLength={12} placeholder="ABC123" autoComplete="off" aria-label={t("access_code")}
-              className="code-display w-full rounded-md border border-input bg-card px-4 py-4 text-center outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground/30 focus:border-primary focus:ring-[3px] focus:ring-primary/15" />
-            <button data-testid="student-login-submit-button" className={`${btnPrimary} w-full !py-3`} disabled={busy || code.length < CODE_LENGTH}>{busy ? t("signing_in") : t("enter")}</button>
+            <input
+              data-testid="student-code-input"
+              dir="ltr"
+              value={code}
+              onChange={(e) =>
+                setCode(
+                  e.target.value
+                    .toUpperCase()
+                    .replace(/[^A-Z0-9]/g, "")
+                    .slice(0, 12),
+                )
+              }
+              maxLength={12}
+              placeholder="ABC123"
+              autoComplete="off"
+              aria-label={t("access_code")}
+              className="code-display w-full rounded-md border border-input bg-card px-4 py-4 text-center outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground/30 focus:border-primary focus:ring-[3px] focus:ring-primary/15"
+            />
+            <button
+              data-testid="student-login-submit-button"
+              className={`${btnPrimary} w-full !py-3`}
+              disabled={busy || code.length < CODE_LENGTH}
+            >
+              {busy ? t("signing_in") : t("enter")}
+            </button>
           </form>
 
           {DEMO_CODES.length > 0 && (
@@ -51,19 +82,34 @@ export default function StudentLogin() {
               <div className="eyebrow mb-2">{t("demo_codes")}</div>
               <div className="panel grid grid-cols-3 divide-x divide-border overflow-hidden rounded-lg rtl:divide-x-reverse">
                 {DEMO_CODES.map((c) => (
-                  <button key={c} data-testid={`demo-code-${c}`} onClick={(e) => { setCode(c); submit(e, c); }} dir="ltr"
-                    className="px-2 py-3 font-mono text-sm tracking-widest transition-colors hover:bg-muted/60">{c}</button>
+                  <button
+                    key={c}
+                    data-testid={`demo-code-${c}`}
+                    onClick={(e) => {
+                      setCode(c);
+                      submit(e, c);
+                    }}
+                    dir="ltr"
+                    className="px-2 py-3 font-mono text-sm tracking-widest transition-colors hover:bg-muted/60"
+                  >
+                    {c}
+                  </button>
                 ))}
               </div>
             </div>
           )}
 
-          <Link to="/login" data-testid="go-staff-login-link"
-            className="group mt-6 flex items-center justify-between gap-3 border-t border-border pt-5 text-sm font-semibold text-primary">
+          <Link
+            to="/login"
+            data-testid="go-staff-login-link"
+            className="group mt-6 flex items-center justify-between gap-3 border-t border-border pt-5 text-sm font-semibold text-primary"
+          >
             <span className="underline-offset-4 group-hover:underline">{t("i_am_staff")}</span>
             <ArrowLeft size={16} className="shrink-0 ltr:-scale-x-100" />
           </Link>
-          <div className="mt-5"><InstallApp /></div>
+          <div className="mt-5">
+            <InstallApp />
+          </div>
         </div>
       </section>
     </div>

@@ -18,7 +18,8 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (!localStorage.getItem(TOKEN_KEY)) return setActor(false);
-    api.get("/auth/me")
+    api
+      .get("/auth/me")
       .then(({ data }) => setActor(data.type === "staff" ? staffActor(data.user) : studentActor(data.student)))
       .catch(() => setActor(false));
   }, []);
@@ -37,7 +38,10 @@ export function AuthProvider({ children }) {
     const { data } = await api.post("/auth/student-login", { access_code });
     return signIn(data.token, studentActor(data.student));
   };
-  const logout = () => { localStorage.removeItem(TOKEN_KEY); setActor(false); };
+  const logout = () => {
+    localStorage.removeItem(TOKEN_KEY);
+    setActor(false);
+  };
 
   /** A password change signs out every other device; this one continues on the token it returned. */
   const replaceToken = (token) => localStorage.setItem(TOKEN_KEY, token);
@@ -56,8 +60,14 @@ export const useAuth = () => useContext(AuthCtx);
 export function Protected({ roles, children }) {
   const { actor } = useAuth();
   const loc = useLocation();
-  if (actor === null) return <div className="grid min-h-screen place-items-center text-muted-foreground" data-testid="auth-loading">…</div>;
-  if (!actor) return <Navigate to={roles?.includes("STUDENT") ? "/student-login" : "/login"} state={{ from: loc }} replace />;
+  if (actor === null)
+    return (
+      <div className="grid min-h-screen place-items-center text-muted-foreground" data-testid="auth-loading">
+        …
+      </div>
+    );
+  if (!actor)
+    return <Navigate to={roles?.includes("STUDENT") ? "/student-login" : "/login"} state={{ from: loc }} replace />;
   if (roles && !roles.includes(actor.role)) return <Navigate to={homeFor(actor)} replace />;
   return children;
 }

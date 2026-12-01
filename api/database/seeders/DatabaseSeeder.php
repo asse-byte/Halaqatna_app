@@ -64,8 +64,12 @@ class DatabaseSeeder extends Seeder
 
         // A deployment real people use starts empty: the System Administrator creates the
         // circles (FR19). The demo accounts below have a published password.
-        if (!config('halaqtna.seed_demo_data')) return;
-        if (Circle::count() > 0) return; // demo data only once
+        if (! config('halaqtna.seed_demo_data')) {
+            return;
+        }
+        if (Circle::count() > 0) {
+            return;
+        } // demo data only once
 
         $c1 = Circle::create(['name' => 'حلقة الإمام نافع', 'location' => 'جامع الملك فهد – جدة', 'schedule_time' => '16:30']);
         $c2 = Circle::create(['name' => 'حلقة ابن كثير', 'location' => 'مسجد الرحمة – جدة', 'schedule_time' => '17:00']);
@@ -104,7 +108,9 @@ class DatabaseSeeder extends Seeder
             for ($w = 6; $w >= 0; $w--) {
                 foreach ([0, 2, 4] as $dow) {
                     $date = Carbon::now()->startOfWeek(Carbon::SUNDAY)->subWeeks($w)->addDays($dow);
-                    if ($date->isFuture()) continue;
+                    if ($date->isFuture()) {
+                        continue;
+                    }
                     $absent = mt_rand() / mt_getrandmax() < $absP;
                     // Present, absent or excused — the register offers no fourth option.
                     $status = $absent ? (mt_rand(0, 3) === 0 ? 'E' : 'A') : 'P';
@@ -120,7 +126,7 @@ class DatabaseSeeder extends Seeder
                         'surah_from' => $absent ? null : $surah, 'ayah_from' => $absent ? null : $ayah,
                         'surah_to' => $absent ? null : $surah, 'ayah_to' => $absent ? null : $ayah + 8,
                         'pages_memorized' => $pages, 'attendance_status' => $status, 'session_type' => $isReview ? 'REVIEW' : 'NEW']);
-                    if (!$absent) {
+                    if (! $absent) {
                         $n = (int) round($pages * $errRate * mt_rand(1, 3));
                         for ($k = 0; $k < $n; $k++) {
                             $pool = ['MEM_GAP', 'LNK_ERR', 'TAJ_ERR', 'TAJ_ERR', 'SLF_CRT', 'SLF_CRT'];
@@ -132,7 +138,9 @@ class DatabaseSeeder extends Seeder
                 }
             }
             $g->evaluateBadges($st, $analytics->metrics($st));
-            if ($i % 2 === 0) $st->challenges()->attach(1 + ($i % 3), ['status' => 'ACTIVE', 'progress' => mt_rand(0, 4), 'started_at' => now()->subDays(3)]);
+            if ($i % 2 === 0) {
+                $st->challenges()->attach(1 + ($i % 3), ['status' => 'ACTIVE', 'progress' => mt_rand(0, 4), 'started_at' => now()->subDays(3)]);
+            }
         }
 
         $this->call(JuzMapDemoSeeder::class);
@@ -166,7 +174,7 @@ class DatabaseSeeder extends Seeder
         }
 
         $admin = StaffUser::firstOrNew(['email' => $email]);
-        if (!$admin->exists) {
+        if (! $admin->exists) {
             $admin->password_hash = Hash::make($password);
         }
         $admin->fill(['name' => $admin->name ?? 'Abdoul Malick Cisse', 'role_id' => Role::where('code', 'SYS_ADMIN')->value('role_id'),

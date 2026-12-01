@@ -13,6 +13,7 @@ class JwtAuthenticate
     public function handle(Request $request, Closure $next)
     {
         $request->attributes->set('actor', $this->rbac->resolveActor($request));
+
         return $next($request);
     }
 }

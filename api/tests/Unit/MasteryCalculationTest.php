@@ -14,13 +14,18 @@ use Tests\TestCase;
 class MasteryCalculationTest extends TestCase
 {
     private AnalyticsEngine $engine;
+
     private array $w = ['MEM_GAP' => 0.85, 'LNK_ERR' => 0.50, 'TAJ_ERR' => 0.25, 'SLF_CRT' => 0.05];
 
     protected function setUp(): void
     {
         parent::setUp();
-        Schema::create('system_setting', function (Blueprint $t) { $t->string('setting_key')->primary(); $t->string('setting_value'); $t->string('description')->nullable(); });
-        $this->engine = new AnalyticsEngine();
+        Schema::create('system_setting', function (Blueprint $t) {
+            $t->string('setting_key')->primary();
+            $t->string('setting_value');
+            $t->string('description')->nullable();
+        });
+        $this->engine = new AnalyticsEngine;
     }
 
     private function mkSession(float $pages, array $codes, string $att = 'P', string $type = 'NEW', ?string $date = null): RecitationSession
@@ -28,11 +33,13 @@ class MasteryCalculationTest extends TestCase
         $s = new RecitationSession(['pages_memorized' => $pages, 'attendance_status' => $att, 'session_type' => $type, 'session_date' => $date ?? now()->toDateString()]);
         $s->session_id = random_int(1, 1_000_000);
         $errors = collect($codes)->map(function ($code) {
-            $e = new SessionError();
+            $e = new SessionError;
             $e->setRelation('errorType', new ErrorType(['code' => $code, 'weight' => $this->w[$code]]));
+
             return $e;
         });
         $s->setRelation('errors', $errors);
+
         return $s;
     }
 
@@ -109,20 +116,28 @@ class MasteryCalculationTest extends TestCase
     public function test_the_direction_is_steady_until_the_change_is_real(): void
     {
         $flat = [];
-        for ($i = 0; $i < 8; $i++) $flat[] = ['week' => "w{$i}", 'pages' => 1.0, 'level' => 80.0, 'errors' => 0, 'sessions' => 1];
+        for ($i = 0; $i < 8; $i++) {
+            $flat[] = ['week' => "w{$i}", 'pages' => 1.0, 'level' => 80.0, 'errors' => 0, 'sessions' => 1];
+        }
         $this->assertSame('STEADY', $this->engine->trendDirection($flat)['direction']);
 
         // A one-point wobble is not a decline — a child is not told they are slipping over noise.
         $wobble = $flat;
-        for ($i = 4; $i < 8; $i++) $wobble[$i]['level'] = 78.0;
+        for ($i = 4; $i < 8; $i++) {
+            $wobble[$i]['level'] = 78.0;
+        }
         $this->assertSame('STEADY', $this->engine->trendDirection($wobble)['direction']);
 
         $falling = $flat;
-        for ($i = 4; $i < 8; $i++) $falling[$i]['level'] = 60.0;
+        for ($i = 4; $i < 8; $i++) {
+            $falling[$i]['level'] = 60.0;
+        }
         $this->assertSame('DOWN', $this->engine->trendDirection($falling)['direction']);
 
         $rising = $flat;
-        for ($i = 4; $i < 8; $i++) $rising[$i]['level'] = 95.0;
+        for ($i = 4; $i < 8; $i++) {
+            $rising[$i]['level'] = 95.0;
+        }
         $this->assertSame('UP', $this->engine->trendDirection($rising)['direction']);
 
         // Fewer than two four-week blocks cannot show a direction.

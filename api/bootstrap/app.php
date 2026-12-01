@@ -1,12 +1,12 @@
 <?php
 
 use App\Http\Middleware\JwtAuthenticate;
-use Illuminate\Foundation\Application;
-use Illuminate\Foundation\Configuration\Exceptions;
-use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
@@ -34,7 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions) {
         // Everything is a JSON API except the public progress card, which is an HTML page
         // and must render an ordinary 404 page when its token is unknown/expired/revoked.
-        $exceptions->shouldRenderJsonWhen(fn (Request $r, Throwable $e) => !$r->is('p/*'));
+        $exceptions->shouldRenderJsonWhen(fn (Request $r, Throwable $e) => ! $r->is('p/*'));
         $exceptions->render(function (Throwable $e, Request $r) {
             // The public progress card is an HTML page: let Laravel render its ordinary
             // error page for a dead token rather than a JSON body (FR21 / UC26).
@@ -61,6 +61,7 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($e instanceof QueryException && stripos($e->getMessage(), 'foreign key constraint') !== false) {
                 return response()->json(['message' => 'Operation refused — record is still referenced'], 409);
             }
+
             return null;
         });
     })->create();

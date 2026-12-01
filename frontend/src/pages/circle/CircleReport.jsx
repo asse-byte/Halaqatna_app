@@ -23,15 +23,26 @@ export default function CircleReport() {
 
   useEffect(() => {
     if (!circleId) return;
-    api.get(`/circles/${circleId}/report`).then((r) => setRep(r.data)).catch((e) => toast.error(errMsg(e)));
+    api
+      .get(`/circles/${circleId}/report`)
+      .then((r) => setRep(r.data))
+      .catch((e) => toast.error(errMsg(e)));
   }, [circleId]);
 
   const s = rep?.summary;
   return (
     <div>
-      <PageTitle title={t("report_title")} subtitle={rep ? `${rep.circle.name} · ${t("generated_at")} ${rep.generated_at}` : ""}>
-        <button data-testid="export-circle-pdf-button" className={btnPrimary} onClick={() => openPdf(`/circles/${circleId}/report.pdf`, locale).catch((e) => toast.error(errMsg(e)))}>
-          <FileDown size={16} />{t("export_pdf")}
+      <PageTitle
+        title={t("report_title")}
+        subtitle={rep ? `${rep.circle.name} · ${t("generated_at")} ${rep.generated_at}` : ""}
+      >
+        <button
+          data-testid="export-circle-pdf-button"
+          className={btnPrimary}
+          onClick={() => openPdf(`/circles/${circleId}/report.pdf`, locale).catch((e) => toast.error(errMsg(e)))}
+        >
+          <FileDown size={16} />
+          {t("export_pdf")}
         </button>
       </PageTitle>
 
@@ -40,15 +51,54 @@ export default function CircleReport() {
           <MetricCard label={t("students")} value={s.students} testId="report-students" />
           <MetricCard label={t("sessions")} value={s.sessions} testId="report-sessions" />
           <MetricCard label={t("pages")} value={s.total_pages} testId="report-pages" />
-          <MetricCard label={t("avg_mastery")} value={s.avg_mastery} unit="/100" hint={t("mastery_hint")} compact testId="report-avg-mastery" />
-          <MetricCard label={t("avg_momentum")} value={s.avg_momentum} unit={t("pages_per_week")} hint={t("momentum_hint")} compact testId="report-avg-momentum" />
-          <MetricCard label={t("avg_precision")} value={s.avg_precision} unit="%" hint={t("precision_hint")} compact testId="report-avg-precision" />
-          <MetricCard label={t("avg_consistency")} value={s.avg_consistency} unit="%" hint={t("consistency_hint")} compact testId="report-avg-consistency" />
+          <MetricCard
+            label={t("avg_mastery")}
+            value={s.avg_mastery}
+            unit="/100"
+            hint={t("mastery_hint")}
+            compact
+            testId="report-avg-mastery"
+          />
+          <MetricCard
+            label={t("avg_momentum")}
+            value={s.avg_momentum}
+            unit={t("pages_per_week")}
+            hint={t("momentum_hint")}
+            compact
+            testId="report-avg-momentum"
+          />
+          <MetricCard
+            label={t("avg_precision")}
+            value={s.avg_precision}
+            unit="%"
+            hint={t("precision_hint")}
+            compact
+            testId="report-avg-precision"
+          />
+          <MetricCard
+            label={t("avg_consistency")}
+            value={s.avg_consistency}
+            unit="%"
+            hint={t("consistency_hint")}
+            compact
+            testId="report-avg-consistency"
+          />
         </Figures>
       )}
 
       <Table
-        head={[t("student"), t("current_juz"), t("sessions"), t("pages"), t("mastery"), t("momentum"), t("precision"), t("consistency"), t("review_depth"), t("trend")]}
+        head={[
+          t("student"),
+          t("current_juz"),
+          t("sessions"),
+          t("pages"),
+          t("mastery"),
+          t("momentum"),
+          t("precision"),
+          t("consistency"),
+          t("review_depth"),
+          t("trend"),
+        ]}
         testId="report-table"
         empty={t("no_students_yet")}
       >
@@ -60,7 +110,9 @@ export default function CircleReport() {
           return (
             <tr key={r.student_id} data-testid={`report-row-${r.student_id}`} className="text-xs sm:text-sm">
               <td className="px-4 py-2 font-semibold whitespace-nowrap">
-                <Link to={`/staff/students/${r.student_id}`} className="hover:underline">{r.name}</Link>
+                <Link to={`/staff/students/${r.student_id}`} className="hover:underline">
+                  {r.name}
+                </Link>
                 {fresh && <NewBadge testId={`report-new-${r.student_id}`} />}
               </td>
               <td className="px-4 py-2">{r.current_juz}</td>
@@ -71,7 +123,9 @@ export default function CircleReport() {
               <td className="px-4 py-2">{cell(r.precision, "%")}</td>
               <td className="px-4 py-2">{cell(r.consistency, "%")}</td>
               <td className="px-4 py-2">{cell(r.review_depth)}</td>
-              <td className={`px-4 py-2 font-semibold ${TREND_TONE[r.trend]}`}>{fresh ? <Dash /> : t(`trend_${r.trend}`)}</td>
+              <td className={`px-4 py-2 font-semibold ${TREND_TONE[r.trend]}`}>
+                {fresh ? <Dash /> : t(`trend_${r.trend}`)}
+              </td>
             </tr>
           );
         })}

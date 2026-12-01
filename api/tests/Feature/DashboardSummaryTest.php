@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Prediction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -80,7 +81,7 @@ class DashboardSummaryTest extends TestCase
     {
         $t = $this->token('t1@x.sa');
         $this->logSession($t, $this->s1->student_id, now()->subDay()->toDateString(), 2)->assertStatus(201);
-        \App\Models\Prediction::create(['student_id' => $this->s1->student_id, 'predicted_completion_date' => now()->addDays(40)->toDateString(),
+        Prediction::create(['student_id' => $this->s1->student_id, 'predicted_completion_date' => now()->addDays(40)->toDateString(),
             'eta_days' => 40, 'model_version' => 'test', 'generated_at' => now()]);
 
         $body = $this->as($t)->getJson("/api/students/{$this->s1->student_id}/report")->assertOk()->json();

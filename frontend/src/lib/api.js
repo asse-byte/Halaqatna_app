@@ -31,7 +31,7 @@ api.interceptors.response.use(
       }
     }
     return Promise.reject(err);
-  }
+  },
 );
 
 export const errMsg = (e, fallback = "Something went wrong") => {
@@ -59,7 +59,11 @@ export async function openPdf(path, locale) {
     win?.close();
     // With responseType "blob" the error body is a Blob too; read it so errMsg can show it.
     if (e.response?.data instanceof Blob) {
-      try { e.response.data = JSON.parse(await e.response.data.text()); } catch { /* not JSON */ }
+      try {
+        e.response.data = JSON.parse(await e.response.data.text());
+      } catch {
+        /* not JSON */
+      }
     }
     throw e;
   }

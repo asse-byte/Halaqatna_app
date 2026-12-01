@@ -43,7 +43,7 @@ async function sendQueued(api) {
     } catch (e) {
       const status = e?.response?.status;
       if (status && isFinal(status)) done.add(idOf(body));
-      else if (!status) break;   // still offline: the rest would fail the same way
+      else if (!status) break; // still offline: the rest would fail the same way
     }
   }
   // Re-read before writing: a session queued while this flush was running must survive it.
@@ -60,6 +60,8 @@ let inFlight = null;
  * together, and two flushes running side by side would post every queued session twice.
  */
 export function flushQueue(api) {
-  inFlight ??= sendQueued(api).finally(() => { inFlight = null; });
+  inFlight ??= sendQueued(api).finally(() => {
+    inFlight = null;
+  });
   return inFlight;
 }

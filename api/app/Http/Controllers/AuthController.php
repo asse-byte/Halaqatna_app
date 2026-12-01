@@ -11,6 +11,7 @@ class AuthController extends Controller
     public function login(Request $r)
     {
         $d = $r->validate(['email' => 'required|email', 'password' => 'required|string']);
+
         return response()->json($this->rbac->staffLogin($d['email'], $d['password'], $r->ip()));
     }
 
@@ -18,6 +19,7 @@ class AuthController extends Controller
     public function studentLogin(Request $r)
     {
         $d = $r->validate(['access_code' => 'required|string|min:6|max:12']);
+
         return response()->json($this->rbac->studentLogin($d['access_code'], $r->ip()));
     }
 
@@ -27,6 +29,7 @@ class AuthController extends Controller
         if ($a['type'] === 'staff') {
             return response()->json(['type' => 'staff', 'user' => $a['model']->toPublic()]);
         }
+
         return response()->json(['type' => 'student', 'student' => $a['model']->load('circle')]);
     }
 

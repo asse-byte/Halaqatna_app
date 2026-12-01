@@ -11,15 +11,26 @@ use Illuminate\Database\Eloquent\Model;
 class ProgressShareLink extends Model
 {
     protected $table = 'progress_share_link';
+
     protected $primaryKey = 'link_id';
+
     public $timestamps = false;
+
     protected $guarded = [];
+
     protected $hidden = ['token'];
+
     protected $casts = ['view_count' => 'integer', 'expires_at' => 'datetime', 'revoked_at' => 'datetime', 'last_viewed_at' => 'datetime'];
 
-    public function student() { return $this->belongsTo(Student::class, 'student_id'); }
+    public function student()
+    {
+        return $this->belongsTo(Student::class, 'student_id');
+    }
 
-    public function createdBy() { return $this->belongsTo(StaffUser::class, 'created_by_user_id'); }
+    public function createdBy()
+    {
+        return $this->belongsTo(StaffUser::class, 'created_by_user_id');
+    }
 
     public function isActive(): bool
     {

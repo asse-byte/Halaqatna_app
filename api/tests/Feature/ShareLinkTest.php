@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\ProgressShareLink;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 /**
@@ -66,7 +67,7 @@ class ShareLinkTest extends TestCase
     {
         $link = $this->issue();
         $this->assertDatabaseHas('audit_log', ['entity' => 'progress_share_link', 'action' => 'CREATE', 'entity_id' => $link['link_id']]);
-        $expires = \Illuminate\Support\Carbon::parse($link['expires_at']);
+        $expires = Carbon::parse($link['expires_at']);
         $this->assertTrue($expires->gt(now()->addDays(29)) && $expires->lt(now()->addDays(31)), 'default expiry should be 30 days');
     }
 
@@ -76,7 +77,7 @@ class ShareLinkTest extends TestCase
      */
     public function test_a_link_records_the_teacher_who_created_it(): void
     {
-        $link = \App\Models\ProgressShareLink::find($this->issue()['link_id']);
+        $link = ProgressShareLink::find($this->issue()['link_id']);
 
         $this->assertSame($this->t1->user_id, $link->created_by_user_id);
         $this->assertSame($this->t1->email, $link->createdBy()->first()->email);

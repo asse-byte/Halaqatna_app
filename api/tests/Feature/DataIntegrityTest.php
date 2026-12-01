@@ -8,6 +8,7 @@ use App\Models\RecitationSession;
 use App\Models\XpLedger;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
@@ -162,8 +163,8 @@ class DataIntegrityTest extends TestCase
         $this->assertSame($ledgerSum, $reported);
         $this->assertSame($ledgerSum, $metrics);
         // No stored total anywhere: the column simply does not exist.
-        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('student', 'xp_total'));
-        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('student', 'mastery'));
+        $this->assertFalse(Schema::hasColumn('student', 'xp_total'));
+        $this->assertFalse(Schema::hasColumn('student', 'mastery'));
     }
 
     /** An absent session records attendance but no pages and no page XP. */
@@ -227,7 +228,7 @@ class DataIntegrityTest extends TestCase
     public function test_every_migrated_table_is_granted_to_the_api_user(): void
     {
         $grants = file_get_contents($this->repoPath('scripts/db_grants.sql'));
-        $tables = collect(\Illuminate\Support\Facades\Schema::getTables())->pluck('name')
+        $tables = collect(Schema::getTables())->pluck('name')
             ->reject(fn ($t) => str_starts_with($t, 'sqlite_'));
 
         $this->assertNotEmpty($tables);
