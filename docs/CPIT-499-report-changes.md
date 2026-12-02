@@ -689,3 +689,50 @@ Checked by hand in the running demo: the forgot-password dialog (both WhatsApp l
 right number and message), the supervisor overview, a student's page as staff and as the student,
 the recognition board and the badges page at desktop width in light and dark mode, and the overview
 and recognition board at 375 px with no horizontal overflow.
+
+## 15. Password recovery by e-mail (FR1a) — the supervisor's request
+
+Dr. Ahmad Tayeb asked for a forgotten password to be recovered by e-mail inside the system,
+in place of the WhatsApp contacts of §14.1, and for the method to be written into the report.
+Two gaps had to be closed first: the system accepted any well-formed address without knowing
+whether it reaches anyone, and the CPIT-498 report never mentioned recovery at all.
+
+### 15.1 What was built
+
+| Change | Where | Position |
+|---|---|---|
+| **E-mail confirmation.** `staff_user.email_verified_at` (nullable). On My account the holder asks for a code, which goes to the address saved on the account; typing it back sets the column. A banner on every staff page says the e-mail is not confirmed yet until it is. | `POST /api/me/email/send-code`, `POST /api/me/email/verify`; `EmailVerification.jsx` | New requirement **FR1a**, an extension of FR1 (staff sign-in), numbered like NFR3a so FR21 and FR22 keep their meaning. |
+| **Any change of address undoes the confirmation** and voids a pending code, whoever makes it (the holder, the supervisor, a seeder). | `StaffUser::booted()` | Part of FR1a. |
+| **Recovery.** "Forgot your password?" opens a dialog that says first, before anything is sent, that the code goes only to the e-mail registered on the account and only if it was confirmed. The holder types the account e-mail, receives a code, and sets a new password with it. | `POST /api/auth/password/forgot`, `POST /api/auth/password/reset`; `ForgotPassword.jsx` | FR1a. The WhatsApp numbers of §14.1 are removed (`lib/support.js` deleted). A teacher or supervisor who never confirmed their e-mail still gets a new password from their administrator (FR19, FR20). |
+| **Table `staff_email_code`**: user, purpose (`VERIFY_EMAIL` or `RESET_PASSWORD`), the address the code was sent to, a bcrypt hash of the code, wrong attempts, expiry. One row per account and purpose. | migration `2026_12_01_000005`; `db_grants.sql` | Additive change to Figure 4.7 and Table 4.1. |
+
+### 15.2 The method (what the report states)
+
+1. **Generation:** six digits from `random_int()`, PHP's cryptographically secure generator.
+2. **Storage:** only `Hash::make(code)` (bcrypt, as for passwords, NFR3), with the address and an
+   expiry 15 minutes ahead. A new request replaces the previous code.
+3. **Delivery:** to the stored, confirmed address of the account and to no other. The request
+   names an account; it never chooses where the mail goes.
+4. **Checking:** accepted once, before expiry, for the address it was sent to, within five wrong
+   attempts; the fifth wrong attempt deletes it (a 1 in 200,000 chance per code).
+5. **Limits (NFR3a):** one new code a minute and five an hour per account and purpose; ten reset
+   requests or ten wrong codes per IP per 15 minutes, then 429.
+6. **No disclosure (§5.1):** the reset request answers the same words for any address, and never
+   faster than 1.5 s (`RECOVERY_RESPONSE_FLOOR_MS`), so neither the text nor the timing says
+   whether an address has an account.
+7. **After a reset:** the new password is stored as bcrypt; every existing token stops working
+   (the token carries a fingerprint of the old hash); an audit row records the reset, never the password.
+
+A production server whose mailer is still `log` refuses both actions with 503 rather than claim a
+code was sent. Students are untouched: they have no e-mail or password (§2.4), and their teacher
+reissues their code (FR3).
+
+### 15.3 Checks
+
+`php artisan test`: **186 passed (1326 assertions)**, 15 of them new in `AccountRecoveryTest`
+(confirmation, cooldown, change of address, codes only to confirmed addresses, identical answers,
+reset and sign-out, one code per account, five wrong attempts, expiry, suspended accounts, IP
+throttle, the 503, the e-mail's language). `npm run lint`, `npm run build`, `npm run format:check`
+clean; `node scripts/check_locales.js` parity OK, 426 keys. Walked through in the running demo:
+the dialog with an unconfirmed address (no mail sent), the banner, confirming on My account,
+recovery with the e-mailed code, and sign-in with the new password; the dialog at 375 px in English.

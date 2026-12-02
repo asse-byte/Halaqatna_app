@@ -141,7 +141,13 @@ export default function StaffLogin() {
               />
             </Field>
             <div className="-mt-1 flex justify-end">
-              <ForgotPassword email={email} />
+              <ForgotPassword
+                email={email}
+                onReset={(em) => {
+                  setEmail(em);
+                  setPassword("");
+                }}
+              />
             </div>
             <button data-testid="login-submit-button" className={`${btnPrimary} w-full !py-3`} disabled={busy}>
               {busy ? t("signing_in") : t("sign_in")}
