@@ -74,6 +74,14 @@ with a real certificate for anything a real user can reach.
 `docker_setup.sh` seeds **no demo data** unless you pass `DEMO=1`: the stack starts with the
 reference data and the System Administrator, who then creates the circles (FR19).
 
+**E-mail (FR1a).** Confirming a staff e-mail and recovering a forgotten password both send a
+code by e-mail. Out of the box `MAIL_MAILER` is unset, which means `log`: the message is written
+to the API log and never sent. That is right for the demo and the tests, and a production server
+left like that refuses those two actions with a 503 instead of pretending to send. To send for
+real, add `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`,
+`MAIL_FROM_ADDRESS` and `MAIL_FROM_NAME` to `api/.env.docker` and run `docker_setup.sh` again
+(`docs/DEPLOY_AR.md` §11). In the local demo, read the code from `api/storage/logs/laravel.log`.
+
 For a deployment real people use, `scripts/prod_init.sh` generates the secrets,
 `scripts/install_cert.sh` installs a Let's Encrypt certificate and `scripts/backup_db.sh` takes
 the backups. `docs/DEPLOY_AR.md` walks through it end to end on a free-tier VM.
@@ -165,11 +173,15 @@ ten students with roughly six weeks of synthetic sessions.
 ```
 POST   /api/auth/login                 FR1    staff email+password → JWT
 POST   /api/auth/student-login         FR2    {access_code} → student token
+POST   /api/auth/password/forgot       FR1a   {email} → a 6-digit code to that account's CONFIRMED address; same answer for any address
+POST   /api/auth/password/reset        FR1a   {email, code, password, password_confirmation}; signs out every device
 POST   /api/students/{id}/access-code  FR3    rotate (teacher / circle supervisor)
 
 GET    /api/me/profile                 FR22   staff self-service: own details
 PATCH  /api/me/profile                 FR22   audited (FR18); role, circle and status are not editable here
 POST   /api/me/password                FR22   requires the current password; signs out other devices and returns a fresh token
+POST   /api/me/email/send-code         FR1a   e-mails a confirmation code to the address on the caller's account
+POST   /api/me/email/verify            FR1a   {code} → the address is confirmed (email_verified_at); audited
 
 GET    /api/circles                    FR19   deployment administration
 POST   /api/circles                    FR19

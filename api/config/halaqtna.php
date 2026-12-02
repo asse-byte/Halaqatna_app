@@ -51,4 +51,11 @@ return [
      */
     'trusted_proxies' => env('TRUSTED_PROXIES'),
 
+    /*
+     * FR1a — the shortest time a "forgot my password" request may take, in milliseconds.
+     * Sending an e-mail takes a moment and an unknown address sends nothing, so without a
+     * floor the response time alone would say which addresses have an account (§5.1).
+     */
+    'recovery_response_floor_ms' => (int) env('RECOVERY_RESPONSE_FLOOR_MS', 1500),
+
 ];
