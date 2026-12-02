@@ -167,7 +167,7 @@ class MlClient
         } catch (\Throwable $e) {
             Log::warning('ML service unavailable: '.$e->getMessage());
 
-            return [503, ['message' => 'The forecasting service is not reachable right now.']];
+            return [503, ['message' => __('The forecasting service is not reachable right now.')]];
         }
         $body = $resp->json();
         if ($resp->successful() && is_array($body)) {
@@ -175,6 +175,23 @@ class MlClient
         }
         $detail = is_array($body) ? ($body['detail'] ?? $body['message'] ?? null) : null;
 
-        return [$resp->status() >= 500 ? 502 : $resp->status(), ['message' => is_string($detail) ? $detail : 'The forecasting service could not run the evaluation.']];
+        return [$resp->status() >= 500 ? 502 : $resp->status(), ['message' => is_string($detail) ? self::translateDetail($detail) : __('The forecasting service could not run the evaluation.')]];
+    }
+
+    /**
+     * The ML service writes its refusals in English. The one an administrator is likely to
+     * see — too little data for an honest evaluation — carries counts, so it is matched and
+     * rebuilt from a template that lang/ar.json translates; any other text is looked up as is.
+     */
+    private static function translateDetail(string $detail): string
+    {
+        if (preg_match('/^Dataset too small .*?: (\d+) student-week rows across (\d+) students \(need at least (\d+) rows and (\d+) students\)/', $detail, $m)) {
+            return __(
+                'Dataset too small for a meaningful held-out evaluation: :rows student-week rows across :students students (need at least :min_rows rows and :min_students students). Report this as a limitation rather than an unreliable percentage.',
+                ['rows' => $m[1], 'students' => $m[2], 'min_rows' => $m[3], 'min_students' => $m[4]],
+            );
+        }
+
+        return __($detail);
     }
 }

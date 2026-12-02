@@ -170,7 +170,10 @@ class SessionController extends Controller
         foreach ([['surah_from', 'ayah_from'], ['surah_to', 'ayah_to']] as [$sk, $ak]) {
             if ($n($sk) && $n($ak)) {
                 abort_if($n($ak) > Surah::ayahCount($n($sk)), 422,
-                    'Surah '.Surah::name($n($sk), 'en').' has only '.Surah::ayahCount($n($sk)).' ayahs.');
+                    __('Surah :name has only :count ayahs.', [
+                        'name' => Surah::name($n($sk), app()->getLocale() === 'ar' ? 'ar' : 'en'),
+                        'count' => Surah::ayahCount($n($sk)),
+                    ]));
             }
         }
         if ($n('surah_from') && $n('surah_to')) {
