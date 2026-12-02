@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Prediction;
 use App\Models\Student;
 use App\Models\SystemSetting;
+use Carbon\Carbon;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -136,6 +137,12 @@ class MlClient
         $minSessions = (int) SystemSetting::num('forecast_min_sessions', 6);
         $eta = $prediction ? (int) $prediction->eta_days : null;
         $noEstimate = $eta !== null && $eta >= self::ETA_CAP_DAYS;
+        // Days left are counted from TODAY to the stored date. The stored eta_days counts from
+        // the day the forecast was made, so shown as it is it read "about 15 days remaining"
+        // for as long as no new session came to replace it, however many days had passed.
+        $due = $prediction?->predicted_completion_date && ! $noEstimate
+            ? Carbon::parse($prediction->predicted_completion_date)->startOfDay() : null;
+        $daysLeft = $due ? (int) Carbon::today()->diffInDays($due, false) : null;
 
         return [
             'juz' => (int) $student->current_juz,
@@ -148,6 +155,10 @@ class MlClient
             'sessions_per_week' => $weeks > 0 ? round($attended / $weeks, 1) : null,
             'pace_pages_per_week' => $eta > 0 && ! $noEstimate && ! $this->isStale($student) ? round($remaining / $eta * 7, 1) : null,
             'no_estimate' => $noEstimate,
+            'days_left' => $daysLeft !== null ? max(0, $daysLeft) : null,
+            // The date went by with no session to bring the forecast up to date: it is no
+            // longer an expectation, so the screens say so instead of showing a past date.
+            'date_passed' => $daysLeft !== null && $daysLeft < 0,
         ];
     }
 
