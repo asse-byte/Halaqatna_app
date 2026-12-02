@@ -112,12 +112,25 @@ class AnalyticsEngine
         return $weeks;
     }
 
-    // §3.4 momentum EWMA
+    /**
+     * §3.4 momentum EWMA, over COMPLETE weeks.
+     *
+     * The current week is left out while it is still running: counted as a whole week, its
+     * first session made a steady student look slower each Monday — one page out of a usual
+     * five pulled momentum from 5.0 to 3.4 — so the forecast date slid about a week later and
+     * crept back as the week filled. A student whose first week is still running has no
+     * complete week yet, and that week is used as it stands. ml/training.py builds the
+     * model's features the same way.
+     */
     public function momentum(Collection $sessions): float
     {
         $alpha = $this->setting('alpha', 0.4);
+        $weeks = $this->weeklyPages($sessions);
+        if (count($weeks) > 1) {
+            unset($weeks[Carbon::now()->startOfWeek()->toDateString()]);
+        }
         $ewma = null;
-        foreach ($this->weeklyPages($sessions) as $pages) {
+        foreach ($weeks as $pages) {
             $ewma = $ewma === null ? $pages : $alpha * $pages + (1 - $alpha) * $ewma;
         }
 
