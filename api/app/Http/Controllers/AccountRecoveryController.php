@@ -107,7 +107,7 @@ class AccountRecoveryController extends Controller
         }
         $this->padTo($started);
 
-        return response()->json(['message' => self::REQUEST_ACCEPTED, 'expires_in_minutes' => EmailCodeService::CODE_TTL_MINUTES]);
+        return response()->json(['message' => __(self::REQUEST_ACCEPTED), 'expires_in_minutes' => EmailCodeService::CODE_TTL_MINUTES]);
     }
 
     /** Step two: the code from the e-mail, and the new password. */
@@ -161,7 +161,7 @@ class AccountRecoveryController extends Controller
             $wait = RateLimiter::availableIn($this->codeKey($u, $purpose));
         }
         if ($wait > 0) {
-            throw new HttpException(429, 'Please wait '.$wait.' seconds before asking for another code.', null, ['Retry-After' => (string) $wait]);
+            throw new HttpException(429, __('Please wait :seconds seconds before asking for another code.', ['seconds' => $wait]), null, ['Retry-After' => (string) $wait]);
         }
         RateLimiter::hit($this->codeKey($u, $purpose), 3600);
     }
@@ -170,7 +170,7 @@ class AccountRecoveryController extends Controller
     {
         if (RateLimiter::tooManyAttempts($key, self::IP_MAX)) {
             $seconds = RateLimiter::availableIn($key);
-            throw new HttpException(429, 'Too many attempts. Try again in '.max(1, (int) ceil($seconds / 60)).' minute(s).', null, ['Retry-After' => (string) $seconds]);
+            throw new HttpException(429, __('Too many attempts. Try again in :minutes minute(s).', ['minutes' => max(1, (int) ceil($seconds / 60))]), null, ['Retry-After' => (string) $seconds]);
         }
     }
 

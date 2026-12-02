@@ -25,6 +25,7 @@ export function useCountdown() {
 export function codeError(t, err) {
   const status = err?.response?.status;
   if (status === 422 && err.response.data?.message?.startsWith("The code")) return t("code_invalid");
+  if (status === 502) return t("mail_send_failed");
   if (status === 503) return t("mail_not_ready");
   if (status === 429) return t("wait_before_retry");
   return errMsg(err);
