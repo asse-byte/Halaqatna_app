@@ -736,3 +736,56 @@ throttle, the 503, the e-mail's language). `npm run lint`, `npm run build`, `npm
 clean; `node scripts/check_locales.js` parity OK, 426 keys. Walked through in the running demo:
 the dialog with an unconfirmed address (no mail sent), the banner, confirming on My account,
 recovery with the e-mailed code, and sign-in with the new password; the dialog at 375 px in English.
+
+---
+
+## 16. The forecast, reviewed end to end (FR10)
+
+A review of the forecast from the session to the screen, before the pilot data arrives. Three
+defects were fixed. No formula of §3 and no constant changed: each fix makes the code match what
+the report already says. Two points are left as decisions for the report.
+
+### 16.1 Fixed — the date slid within every week (Table 6.4)
+
+§3.4 momentum is an EWMA of pages per week. The week still running was counted as a whole week,
+so a steady student (five pages a week) fell to 0.4 × 1 + 0.6 × 5 = 3.4 pages a week after the
+first session of each week. With ten pages left, the date read Monday + 19 days after that session
+and Monday + 11 after the fifth: about eight days of drift each week, with nothing changed in the
+student. `AnalyticsEngine::momentum` now counts **complete weeks only**; a first week still running
+is used as it stands. The same date now holds at Monday + 11 to 13 days through the week.
+
+### 16.2 Fixed — "about N days remaining" never went down
+
+The line showed the stored `eta_days`, counted from the day the forecast was made, so it read the
+same figure for as long as no new session came. It is now counted from today to the stored date
+(`days_left`). A date that went by with no session to renew it is no longer shown as a date: the
+screens, the PDF and the mobile app say the forecast is updated at the next session
+(`date_passed`). The guardian card (FR21) showed a capped ETA as a date ten years away and a past
+date as an expectation; it now shows "not available yet" for both, as the staff screens already did.
+
+### 16.3 Fixed — the model was trained on other quantities than it is asked about
+
+`ml/training.py` built the features differently from the API: weeks without sessions were skipped
+(the API counts them as zero pages), error density was total load ÷ total pages (the API takes the
+mean of each session's density), α was fixed at 0.4 (the API reads `system_setting`), and the week
+still running was used as a target. All four now follow the API. This matters for P10: the NFR10
+evaluation and the learning curve use the same file, so they would have measured a model fed
+other numbers than the ones the screens send it. Any evaluation run before this change is not
+comparable with one run after it.
+
+### 16.4 For the report to decide
+
+- **No trained model is in service.** Nothing calls `POST /train`, so the server serves
+  `baseline-0.1` (§5). Checked on the pilot server on 2 December 2026: `/health` answered
+  `{"model_version": "baseline-0.1", "trained": false}`. Its two coefficients, 0.5 (attendance) and 0.15 (error density), are not in
+  the table of provisional constants. They should be listed there, or the formula described as
+  the stand-in it is. Note too that it counts absence twice: missed sessions already lower the
+  weekly pages, and the pace is then multiplied by (0.5 + 0.5 × attendance).
+- **Review pages count towards the pace** (§13.3) — unchanged, stated as a limitation.
+
+### 16.5 Checks
+
+`php artisan test`: **191 passed**, 5 new in `ForecastConsistencyTest` (complete weeks, a first
+week still running, days left from today, a passed date, the capped date on the guardian card).
+`python -m unittest test_training test_learning_curve`: **13 passed**, 7 new in `test_training.py`
+(gap weeks, density, attendance, α, the running week in features and in targets). Lint and build clean.

@@ -89,9 +89,13 @@
 <table width="100%" style="border:0.5pt solid #dfe6e2; padding:7pt; margin-bottom:10pt; font-size:9.5pt;"><tr>
     <td style="text-align:{{ $align }};">
         <span style="color:#6b7280; font-size:8pt;">{{ $w['forecast'] }}</span><br>
-        @if($prediction && $prediction->predicted_completion_date && !$forecast_basis['no_estimate'])
+        @if($prediction && $prediction->predicted_completion_date && !$forecast_basis['no_estimate'] && $forecast_basis['date_passed'])
+            <span style="color:#4b5563;">{{ $w['forecast_passed'] }}</span>
+        @elseif($prediction && $prediction->predicted_completion_date && !$forecast_basis['no_estimate'])
             <span style="font-size:14pt; font-weight:bold; color:#0F382C;" dir="ltr">{{ $prediction->predicted_completion_date }}</span>
-            <span style="color:#4b5563;"> — {{ str_replace('{n}', (int) $prediction->eta_days, $w['days_left']) }}</span>
+            @if($forecast_basis['days_left'] > 0)
+                <span style="color:#4b5563;"> — {{ str_replace('{n}', $forecast_basis['days_left'], $w['days_left']) }}</span>
+            @endif
             @php
                 // The same scope note, early-estimate warning and assumptions the screens show.
                 $fill = fn (string $key) => strtr($w[$key], [

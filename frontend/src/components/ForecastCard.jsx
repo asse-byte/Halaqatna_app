@@ -39,7 +39,9 @@ export function ForecastCard({ pred, onRefresh, studentId, canSetPace = false })
   const from = scope === "quran" ? 1 : scope === "range" ? (range?.[0] ?? current) : current;
   const to = scope === "quran" ? 30 : scope === "range" ? (range?.[1] ?? Math.min(current + 2, 30)) : current;
   const isDefault = scope === "current" && pace === "recorded";
-  const dated = p && !a?.no_estimate;
+  // A date that has gone by with no session to renew it is no longer an expectation.
+  const passed = Boolean(p && a?.date_passed);
+  const dated = p && !a?.no_estimate && !passed;
 
   useEffect(() => {
     if (!open || isDefault || !studentId) {
@@ -93,8 +95,8 @@ export function ForecastCard({ pred, onRefresh, studentId, canSetPace = false })
       }
     >
       {!dated ? (
-        <div className="text-sm text-muted-foreground" data-testid="forecast-none">
-          {t("forecast_none")}
+        <div className="text-sm text-muted-foreground" data-testid={passed ? "forecast-passed" : "forecast-none"}>
+          {t(passed ? "forecast_passed" : "forecast_none")}
         </div>
       ) : (
         <>
@@ -107,7 +109,11 @@ export function ForecastCard({ pred, onRefresh, studentId, canSetPace = false })
           >
             {longDate(p.predicted_completion_date, locale)}
           </div>
-          <div className="mt-1 text-xs text-muted-foreground">{t("forecast_eta", { days: p.eta_days })}</div>
+          {/* Counted from today by the API, not the stored eta_days, which counts from the
+              day the forecast was made and so never went down between sessions. */}
+          {a?.days_left > 0 && (
+            <div className="mt-1 text-xs text-muted-foreground">{t("forecast_eta", { days: a.days_left })}</div>
+          )}
           {pred.stale && (
             <div
               className="mt-3 flex items-start gap-2 rounded-md border border-warning/35 bg-warning/[0.07] p-2.5 text-xs text-warning"
