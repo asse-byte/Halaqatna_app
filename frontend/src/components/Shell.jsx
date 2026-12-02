@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   Award,
   BookOpen,
@@ -23,6 +23,7 @@ import { useT } from "../lib/i18n";
 import { useAuth } from "../lib/auth";
 import { Seal } from "./Brand";
 import { InstallApp } from "./InstallApp";
+import { EmailVerificationBanner } from "./EmailVerification";
 
 /**
  * The navigation is where the role boundary of Table 1.1 becomes visible.
@@ -97,6 +98,8 @@ export function Shell({ children }) {
   const { actor, logout } = useAuth();
   const nav = useNavigate();
   const items = NAV[actor.role] || [];
+  const { pathname } = useLocation();
+  const accountPath = items.find(([, key]) => key === "nav_account")?.[0];
   return (
     <div className="min-h-screen md:flex" data-testid="app-shell">
       {/* One element: a top bar on a phone, the ruled sidebar of a register from md up. */}
@@ -153,7 +156,10 @@ export function Shell({ children }) {
       </aside>
 
       <main className="min-w-0 flex-1 px-4 pb-28 pt-6 sm:px-6 md:px-10 md:pb-14 md:pt-10">
-        <div className="mx-auto max-w-[1180px]">{children}</div>
+        <div className="mx-auto max-w-[1180px]">
+          {accountPath !== pathname && <EmailVerificationBanner accountPath={accountPath} />}
+          {children}
+        </div>
       </main>
 
       <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden">

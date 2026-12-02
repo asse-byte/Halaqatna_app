@@ -166,3 +166,40 @@ docker compose cp ml:/srv/reports ../ml-reports
 - ينتهي رصيد Azure فيتوقف الاشتراك. خطّطوا للتصدير قبل ذلك.
 - لا مراقبة: راجعوا `docker compose -f docker/docker-compose.yml ps` و`logs` عند أي شكوى.
 - تحديثات النظام الأمنية للخادم تحتاج `sudo apt update && sudo apt -y upgrade` شهريًا ثم إعادة تشغيل.
+
+## 11. إرسال البريد (تأكيد البريد واستعادة كلمة المرور)
+
+يرسل النظام رمزًا من 6 أرقام عند تأكيد بريد المعلم أو المشرف، وعند استعادة كلمة المرور. ما لم تضبطوا خادم بريد يرفض الخادم هاتين العمليتين برسالة «خدمة البريد غير مفعّلة»، ولا يدّعي أنه أرسل شيئًا.
+
+أبسط طريقة لتجربة حقيقية صغيرة هي حساب Gmail للفريق مع «كلمة مرور التطبيقات» (App password):
+
+1. فعّلوا التحقق بخطوتين في حساب Gmail، ثم أنشئوا من إعدادات الأمان كلمة مرور تطبيق باسم «Halaqtna». تظهر مرة واحدة من 16 حرفًا.
+2. على الخادم افتحوا `api/.env.docker` وأضيفوا في آخره هذه الأسطر، وضعوا القيم بأنفسكم (لا ترسلوها لأحد):
+
+```bash
+nano ~/Halaqatna_app/api/.env.docker
+```
+
+```
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=team-address@gmail.com
+MAIL_PASSWORD="app password here"
+MAIL_FROM_ADDRESS=team-address@gmail.com
+MAIL_FROM_NAME="Halaqtna"
+```
+
+3. أعيدوا التشغيل ليقرأ الخادم الإعداد:
+
+```bash
+cd ~/Halaqatna_app && bash scripts/docker_setup.sh
+```
+
+4. جرّبوا: ادخلوا بحساب، ثم من «حسابي» اضغطوا «أرسل الرمز» في قسم «تأكيد البريد الإلكتروني». إن لم تصل الرسالة خلال دقيقة فانظروا في مجلد الرسائل غير المرغوب فيها، ثم في السجل:
+
+```bash
+cd ~/Halaqatna_app/docker && docker compose logs api --tail 50 | grep -i mail
+```
+
+يحجب Azure المنفذ 25 فقط، أما 587 فمفتوح. حدّ Gmail نحو 500 رسالة يوميًا، وهو أكثر من كافٍ للتجربة. لنشر أكبر استعملوا خدمة بريد مخصصة (مثل Brevo أو Amazon SES) بالأسطر نفسها مع قيمها.
