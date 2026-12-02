@@ -131,6 +131,11 @@ class ShareController extends Controller
         $week = now()->startOfWeek();
         $thisWeek = $student->sessions()->whereDate('session_date', '>=', $week->toDateString())->get();
         $prediction = $ml->latest($student);
+        // A capped ETA means "no measurable pace", not a date ten years away, and a date that
+        // went by with no new session is no longer an expectation: the card says "not yet
+        // available" for both, as the staff screens do.
+        $basis = $ml->basis($student, $metrics, $prediction);
+        $dated = $prediction && ! $basis['no_estimate'] && ! $basis['date_passed'];
 
         // §2.13 — the MINIMUM: first name, pages this week, attendance this week,
         // current Juz, mastery BAND, and the ETA date. Nothing else may be added here.
@@ -141,7 +146,7 @@ class ShareController extends Controller
             'sessions_this_week' => $thisWeek->count(),
             'current_juz' => (int) $student->current_juz,
             'mastery_band' => MasteryBand::for($metrics['mastery']),
-            'predicted_completion_date' => $prediction?->predicted_completion_date,
+            'predicted_completion_date' => $dated ? $prediction->predicted_completion_date : null,
         ];
 
         // Every view is audited (FR18). The link holder is not a system actor, so the row

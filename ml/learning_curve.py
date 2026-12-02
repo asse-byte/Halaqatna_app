@@ -26,7 +26,7 @@ from xml.sax.saxutils import escape
 import numpy as np
 from sklearn.linear_model import LinearRegression
 
-from training import _as_date, fetch_sessions, student_weeks, training_rows
+from training import ALPHA, _as_date, features_now, fetch_alpha, fetch_sessions, training_rows
 
 REPORT_DIR = Path(os.environ.get("ML_REPORT_DIR", Path(__file__).parent / "reports"))
 PAGES_PER_JUZ = 20               # provisional [BUILD]
@@ -55,14 +55,14 @@ def realised_pace(future: list, cutoff_date: date) -> float | None:
     return sum(float(r["pages_memorized"]) for r in future) / (days / 7)
 
 
-def learning_curve(rows, cutoffs=CUTOFFS) -> dict:
+def learning_curve(rows, cutoffs=CUTOFFS, alpha: float = ALPHA) -> dict:
     by_student = defaultdict(list)
     for r in rows:
         by_student[r["student_id"]].append(r)
     for sess in by_student.values():
         sess.sort(key=lambda r: _as_date(r["session_date"]))
 
-    X, y, students, _, _ = training_rows(rows)
+    X, y, students, _, _ = training_rows(rows, alpha)
 
     points, dropped = [], []
     for n in cutoffs:
@@ -77,7 +77,8 @@ def learning_curve(rows, cutoffs=CUTOFFS) -> dict:
                 excluded += 1
                 continue
             truth = eta_days(pace)
-            features = student_weeks(sess[:n])[-1]["features"]
+            # What the API would have sent on the day of session n (complete weeks only).
+            features = features_now(sess[:n], _as_date(sess[n - 1]["session_date"]), alpha)
             base_err.append(abs(eta_days(baseline_pace(*features)) - truth))
 
             mask = students != sid
@@ -154,7 +155,7 @@ def main():
                         help="pilot only when the sessions were recorded in a real circle")
     args = parser.parse_args()
 
-    report = learning_curve(fetch_sessions())
+    report = learning_curve(fetch_sessions(), alpha=fetch_alpha())
     report.update({
         "generated_at": date.today().isoformat(),
         "data_source": args.data_source,

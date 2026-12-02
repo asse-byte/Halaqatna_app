@@ -298,6 +298,7 @@
   "accuracy": "Accuracy",
   "forecast": "Expected Juz completion date",
   "forecast_eta": "About {days} days remaining",
+  "forecast_passed": "The expected date has passed with no new sessions recorded; the forecast is updated at the next session.",
   "forecast_stale": "The forecast could not be refreshed just now — this is the last stored one",
   "forecast_none": "More sessions are needed before a date can be estimated",
   "refresh_forecast": "Refresh forecast",
