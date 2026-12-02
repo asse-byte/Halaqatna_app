@@ -1,15 +1,18 @@
 <?php
 
 use App\Http\Middleware\JwtAuthenticate;
+use App\Http\Middleware\SetRequestLocale;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -30,6 +33,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'auth.jwt' => JwtAuthenticate::class,
         ]);
+        // First, so that every error below it is written in the caller's language.
+        $middleware->api(prepend: SetRequestLocale::class);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         // Everything is a JSON API except the public progress card, which is an HTML page
@@ -63,5 +68,18 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             return null;
+        });
+        // Every error message is English in the code and translated here, once, for an Arabic
+        // caller (see SetRequestLocale). A message with no Arabic entry is sent as it is.
+        $exceptions->respond(function (Response $response) {
+            if ($response instanceof JsonResponse) {
+                $data = $response->getData(true);
+                if (is_array($data) && is_string($data['message'] ?? null)) {
+                    $data['message'] = __($data['message']);
+                    $response->setData($data);
+                }
+            }
+
+            return $response;
         });
     })->create();

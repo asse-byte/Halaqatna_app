@@ -150,8 +150,8 @@ class StudentController extends Controller
     {
         $teachers = StaffUser::with('role')->whereIn('user_id', $ids)->get();
         foreach ($teachers as $t) {
-            abort_if($t->roleCode() !== 'TEACHER', 422, "User {$t->name} is not a teacher");
-            abort_if((int) $t->circle_id !== (int) $s->circle_id, 422, "Teacher {$t->name} belongs to another circle");
+            abort_if($t->roleCode() !== 'TEACHER', 422, __('User :name is not a teacher', ['name' => $t->name]));
+            abort_if((int) $t->circle_id !== (int) $s->circle_id, 422, __('Teacher :name belongs to another circle', ['name' => $t->name]));
         }
         $sync ? $s->teachers()->sync($ids) : $s->teachers()->syncWithoutDetaching($ids);
     }

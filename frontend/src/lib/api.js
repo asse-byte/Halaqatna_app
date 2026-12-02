@@ -1,4 +1,6 @@
 import axios from "axios";
+import ar from "../locales/ar.json";
+import en from "../locales/en.json";
 
 // Same origin by default: nginx serves the SPA and proxies /api and /p to Laravel, and the
 // Vite dev server proxies the same two paths. Set VITE_API_URL only to point at another host.
@@ -10,9 +12,14 @@ export const ACTOR_TYPE_KEY = "halaqtna_actor_type";
 
 export const api = axios.create({ baseURL: `${BASE}/api`, headers: { Accept: "application/json" } });
 
+/** The language the user chose (LocaleProvider keeps it in localStorage); Arabic by default. */
+const currentLocale = () => (localStorage.getItem("halaqtna_locale") === "en" ? "en" : "ar");
+
 api.interceptors.request.use((cfg) => {
   const token = localStorage.getItem(TOKEN_KEY);
   if (token) cfg.headers.Authorization = `Bearer ${token}`;
+  // The API writes its error messages in this language (SetRequestLocale on the server).
+  cfg.headers["X-Locale"] = currentLocale();
   return cfg;
 });
 
@@ -34,11 +41,19 @@ api.interceptors.response.use(
   },
 );
 
-export const errMsg = (e, fallback = "Something went wrong") => {
-  const d = e?.response?.data;
-  if (!d) return e?.message || fallback;
+/**
+ * The text to show for a failed request. The server already answers in the user's language;
+ * what it cannot word — no answer at all, or a page that is not JSON — is taken from the
+ * locale files, so an Arabic screen never shows axios's English ("Network Error").
+ */
+export const errMsg = (e, fallback) => {
+  const dict = currentLocale() === "ar" ? ar : en;
+  const generic = fallback || dict.error;
+  if (!e?.response) return e?.request ? dict.error_network : generic;
+  const d = e.response.data;
+  if (!d || typeof d !== "object") return generic;
   if (d.errors) return Object.values(d.errors).flat().join(" ");
-  return d.message || fallback;
+  return d.message || generic;
 };
 
 /**

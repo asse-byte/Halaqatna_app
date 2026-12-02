@@ -206,7 +206,7 @@ class CircleController extends Controller
         $r->validate(['settings' => 'required|array']);
         $unknown = array_diff(array_keys($r->input('settings')), array_keys(self::SETTING_RULES));
         if ($unknown) {
-            throw ValidationException::withMessages(['settings' => 'Unknown setting: '.implode(', ', $unknown)]);
+            throw ValidationException::withMessages(['settings' => __('Unknown setting: :keys', ['keys' => implode(', ', $unknown)])]);
         }
         $rules = [];
         foreach (self::SETTING_RULES as $key => $rule) {
