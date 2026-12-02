@@ -16,7 +16,7 @@ class StaffUser extends Model
 
     protected $hidden = ['password_hash'];
 
-    protected $casts = ['is_active' => 'boolean'];
+    protected $casts = ['is_active' => 'boolean', 'email_verified_at' => 'datetime'];
 
     /**
      * §2.3 constraint — `circle_id` MUST be NULL when the role is SYS_ADMIN.
@@ -30,6 +30,17 @@ class StaffUser extends Model
      */
     protected static function booted(): void
     {
+        // FR1a — proof of an address is proof of THAT address. Whoever changes the e-mail
+        // (the account holder, their supervisor, a seeder), the new one starts unverified and
+        // any code still pending for the old one is void. Hooked here, not in a controller,
+        // so that no writer can forget it.
+        static::updating(function (self $user) {
+            if ($user->isDirty('email')) {
+                $user->email_verified_at = null;
+                StaffEmailCode::where('user_id', $user->user_id)->delete();
+            }
+        });
+
         static::saving(function (self $user) {
             if ($user->circle_id === null) {
                 return;
@@ -65,6 +76,7 @@ class StaffUser extends Model
     {
         return [
             'user_id' => $this->user_id, 'name' => $this->name, 'email' => $this->email,
+            'email_verified' => $this->email_verified_at !== null,
             'phone' => $this->phone, 'address' => $this->address,
             'role' => $this->roleCode(), 'circle_id' => $this->circle_id, 'locale' => $this->locale,
             'is_active' => $this->is_active,

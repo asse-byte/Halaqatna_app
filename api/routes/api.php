@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountRecoveryController;
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CircleController;
@@ -18,6 +19,10 @@ Route::get('/health', fn () => response()->json(['status' => 'ok', 'service' => 
 Route::post('/auth/login', [AuthController::class, 'login']);
 Route::post('/auth/student-login', [AuthController::class, 'studentLogin']);
 
+// FR1a — a forgotten staff password, recovered through the confirmed e-mail on the account
+Route::post('/auth/password/forgot', [AccountRecoveryController::class, 'forgot']);
+Route::post('/auth/password/reset', [AccountRecoveryController::class, 'reset']);
+
 // The public progress card and the guardian's PDF are NOT here: they are served at
 // GET /p/{token} and GET /p/{token}/report.pdf (routes/web.php), FR15 / FR21.
 
@@ -28,6 +33,9 @@ Route::middleware('auth.jwt')->group(function () {
     Route::get('/me/profile', [ProfileController::class, 'show']);
     Route::patch('/me/profile', [ProfileController::class, 'update']);
     Route::post('/me/password', [ProfileController::class, 'changePassword']);
+    // FR1a — confirming that the e-mail on the account really reaches its holder
+    Route::post('/me/email/send-code', [AccountRecoveryController::class, 'sendVerification']);
+    Route::post('/me/email/verify', [AccountRecoveryController::class, 'verify']);
 
     // FR21 / UC25
     Route::post('/students/{id}/share-link', [ShareController::class, 'issue']);

@@ -5,6 +5,7 @@ import { api, errMsg } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { useT } from "../../lib/i18n";
 import { btnPrimary, Field, inputCls, PageTitle } from "../../components/ui-kit";
+import { EmailVerificationPanel } from "../../components/EmailVerification";
 
 /**
  * Staff self-service.
@@ -21,13 +22,18 @@ export default function MyAccount() {
   const { t, locale, setLocale } = useT();
   const { replaceToken, updateActor } = useAuth();
   const [me, setMe] = useState(null);
+  // What the server holds. The verification panel works on the SAVED address, not on what is typed.
+  const [saved, setSaved] = useState(null);
   const [busy, setBusy] = useState(false);
   const [pw, setPw] = useState({ current_password: "", new_password: "", new_password_confirmation: "" });
 
   useEffect(() => {
     api
       .get("/me/profile")
-      .then((r) => setMe(r.data))
+      .then((r) => {
+        setMe(r.data);
+        setSaved(r.data);
+      })
       .catch((e) => toast.error(errMsg(e)));
   }, []);
 
@@ -43,7 +49,8 @@ export default function MyAccount() {
         locale: me.locale,
       });
       setMe({ ...me, ...data });
-      updateActor({ name: data.name, email: data.email });
+      setSaved({ ...saved, ...data });
+      updateActor({ name: data.name, email: data.email, email_verified: data.email_verified });
       if (data.locale && data.locale !== locale) setLocale(data.locale);
       toast.success(t("profile_saved"));
     } catch (err) {
@@ -141,6 +148,12 @@ export default function MyAccount() {
           </button>
         </div>
       </form>
+
+      <EmailVerificationPanel
+        email={saved.email}
+        verified={saved.email_verified}
+        onVerified={(data) => setSaved({ ...saved, ...data })}
+      />
 
       <form onSubmit={savePassword} className="panel mt-5 space-y-4 rounded-lg p-5" data-testid="password-form">
         <h2 className="panel-title">{t("change_password")}</h2>
