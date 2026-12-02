@@ -46,7 +46,7 @@ class AuthRbacService
     {
         if (RateLimiter::tooManyAttempts($key, $max)) {
             $seconds = RateLimiter::availableIn($key);
-            throw new HttpException(429, 'Too many failed attempts. Try again in '.max(1, (int) ceil($seconds / 60)).' minute(s).', null, ['Retry-After' => (string) $seconds]);
+            throw new HttpException(429, __('Too many failed attempts. Try again in :minutes minute(s).', ['minutes' => max(1, (int) ceil($seconds / 60))]), null, ['Retry-After' => (string) $seconds]);
         }
     }
 
@@ -320,7 +320,7 @@ class AuthRbacService
     public function requireRole(array $actor, array $roles): void
     {
         if (! in_array($actor['role'], $roles, true)) {
-            throw new HttpException(403, 'Forbidden for role '.$actor['role']);
+            throw new HttpException(403, __('Forbidden for role :role', ['role' => $actor['role']]));
         }
     }
 

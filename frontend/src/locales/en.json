@@ -23,6 +23,7 @@
   "forgot_done": "Your password has been changed. Sign in with the new one.",
   "code_invalid": "The code is not correct or has expired. Request a new one.",
   "mail_not_ready": "E-mail is not set up on this server yet. Ask the Halaqtna team.",
+  "mail_send_failed": "The e-mail could not be sent. Check that the address is correct, or try again later.",
   "wait_before_retry": "Too many attempts. Wait a little, then try again.",
   "email_verify_title": "Confirm your e-mail",
   "email_verified_badge": "Confirmed",
@@ -408,6 +409,7 @@
 
   "no_data": "No data yet",
   "error": "Something went wrong",
+  "error_network": "Could not reach the server. Check your internet connection and try again.",
   "teacher_accounts_only": "This app is for teachers. Supervisors and administrators sign in on the website.",
   "loading": "Loading…",
   "of": "of",
