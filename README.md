@@ -118,6 +118,7 @@ SDK 52 versions — change them with `npx expo install`, never by hand, or the b
 cd api && php artisan test                   # 145 feature + unit tests, 966 assertions
 cd api && php artisan test --coverage --min=70   # NFR9 — needs pcov or Xdebug
 cd frontend && npm run lint                  # ESLint over the web client
+cd frontend && npm test                      # Vitest: 34 tests of the web client in a simulated browser
 node scripts/check_locales.js                # NFR6: ar/en key parity, and every key the clients use exists
 node --test scripts/check_offline_queue.mjs  # UC10 alternative flow 5a
 ```
