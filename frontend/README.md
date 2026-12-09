@@ -46,6 +46,7 @@ npm run build        # -> dist/, which the nginx container serves
 
 ```bash
 npm run lint                                # ESLint
+npm test                                    # Vitest + Testing Library, in jsdom (src/**/*.test.jsx)
 node ../scripts/check_locales.js            # NFR6: ar/en key parity, run in CI
 node --test ../scripts/check_offline_queue.mjs
 ```
