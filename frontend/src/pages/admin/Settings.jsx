@@ -157,7 +157,7 @@ export default function Settings() {
             <div className="space-y-1 px-4 py-2 text-[11px] text-muted-foreground">
               <div data-testid="eval-discussion">{evalRep.discussion}</div>
               <div>
-                {t("eval_alternative")}: <span className="font-mono">{evalRep.alternative_model?.name}</span> —{" "}
+                {t("eval_alternative")}: <span className="font-mono">{evalRep.alternative_model?.name}</span> -{" "}
                 {evalRep.alternative_model?.why}
               </div>
               <div>{evalRep.note}</div>

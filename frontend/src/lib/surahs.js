@@ -190,7 +190,7 @@ export function rangeLabel(s, locale = "ar") {
   if (!s?.surah_from) return "—";
   const from = `${surahName(s.surah_from, locale)} ${s.ayah_from}`;
   if (s.surah_to === s.surah_from) {
-    return s.ayah_to && s.ayah_to !== s.ayah_from ? `${from} – ${s.ayah_to}` : from;
+    return s.ayah_to && s.ayah_to !== s.ayah_from ? `${from} - ${s.ayah_to}` : from;
   }
-  return `${from} – ${surahName(s.surah_to, locale)} ${s.ayah_to}`;
+  return `${from} - ${surahName(s.surah_to, locale)} ${s.ayah_to}`;
 }

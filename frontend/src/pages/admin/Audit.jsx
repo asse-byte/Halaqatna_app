@@ -18,7 +18,7 @@ export default function Audit() {
     <div>
       <PageTitle
         title={t("audit_title")}
-        subtitle={`${t("audit_subtitle")}${page ? ` — ${t("audit_rows", { n: page.total })}` : ""}`}
+        subtitle={`${t("audit_subtitle")}${page ? `: ${t("audit_rows", { n: page.total })}` : ""}`}
       />
       {/* The action is shown as a word; the raw payload stays as JSON because it is a
           faithful copy of what was written, and rewording it would make it evidence of

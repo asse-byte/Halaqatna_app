@@ -68,8 +68,8 @@ export function ForecastCard({ pred, onRefresh, studentId, canSetPace = false })
 
   const paceLabel = (k) =>
     k === "recorded"
-      ? `${t("pace_recorded")} — ${a?.recorded_pace ?? 0} ${t("pages_per_week")}`
-      : `${t(`pace_${k}`)} — ${a?.paces?.[k]} ${t("pages_per_week")}`;
+      ? `${t("pace_recorded")}: ${a?.recorded_pace ?? 0} ${t("pages_per_week")}`
+      : `${t(`pace_${k}`)}: ${a?.paces?.[k]} ${t("pages_per_week")}`;
   const pickScope = (s) => {
     setScope(s);
     if (s === "range" && !range) setRange([current, Math.min(current + 2, 30)]);
